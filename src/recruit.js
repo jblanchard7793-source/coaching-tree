@@ -33,9 +33,16 @@ const NEWCUT=.55;                                              // the rest of th
 const newPool=()=>{const c=nilCap(myT())*NEWCUT;return Math.round(W.u.role==='HC'?c:c*.4)};
 const fifth=p=>p.lv==='col'&&p.yr===4&&p.o<79&&hash(p.i,77)<.5;  // five years to play five seasons: about half the seniors come back
 const back1=p=>p.yr<4||fifth(p), MAXR=85;
-// how many players a school wants at each spot. It follows the offense and defense it runs: a Wing-T carries backs, an Air Raid carries receivers, a 4-3 carries linemen
-function planOf(t){const me=t.i===W.u.t,o=osch(t).p,d=dsch(t).p,k=me+'|'+o+'|'+d;planC[k]=planC[k]||(()=>{const r={QB:me?4:3,OL:me?15:9,K:me?2:1};const split=(n,ks,w,mn)=>{const z=sum(w),v=w.map((x,i)=>Math.max(mn[i],n*x/z)),q=v.map(Math.floor);let left=n-sum(q);const od=v.map((x,i)=>[x-q[i],i]).sort((a,b)=>b[0]-a[0]);for(let i=0;left>0;i++,left--)q[od[i%od.length][1]]++;while(left<0){const j=q.map((x,i)=>[x-mn[i],i]).sort((a,b)=>b[0]-a[0])[0][1];q[j]--;left++}ks.forEach((x,i)=>r[x]=q[i])};
-  split(me?22:15,['RB','WR','TE'],[o[0]+.5,o[1]+.35,o[2]+.3],me?[3,3,2]:[2,2,2]);split(me?42:28,['DL','LB','CB','S'],d.map(x=>x+.4),me?[7,5,5,4]:[5,3,3,3]);return r})();return planC[k]}
+// how many players a school wants at each spot, out of 85. Counted from real college rosters, 2009 to 2025, grouped by what each team ran and scaled to 85.
+// Veer, Wing-T, Single Wing, 46 Bear and 5-2 had no team to count, so they are built from the closest ones that did. Order: RB WR TE OL, then DL LB CB S
+const PLAN_O={'Air Raid':[6,16,2,15],'Run and Shoot':[6,16,2,15],'Spread Option':[7,13,4,15],'RPO Spread':[6,13,5,15],Pistol:[7,12,5,15],'West Coast':[8,11,5,15],'Pro Style':[7,11,6,15],'Power I':[9,10,5,15],Smashmouth:[8,7,8,16],'Flexbone Triple Option':[12,9,2,16],Veer:[10,9,4,16],'Wing-T':[13,5,6,15],'Single Wing':[12,7,5,15]};
+const PLAN_D={'4-3':[14,11,8,7],'3-4':[11,14,8,7],'4-2-5 Nickel':[13,9,10,8],'3-3-5 Stack':[12,11,9,8],'46 Bear':[14,14,7,5],'Tampa 2':[14,11,7,8],'5-2 Monster':[17,9,7,7],'Cover 3 Press':[14,11,9,6]};
+// a scheme you built yourself starts from the closest one and moves three spots for every starter you added or took away
+function planFor(s,L,T_){const nm_=(s.n||'').replace(/^My /,''),ds=x=>sum(x.p.map((v,i)=>Math.abs(v-s.p[i])))*10-(x.n===nm_?5:0)-(!!x.gun===!!s.gun?1:0),b=[...L].sort((a,c)=>ds(a)-ds(c))[0],r=[...T_[b.n]],mn=L===OFFS?[4,4,2,14]:[8,6,5,4];
+  s.p.forEach((v,i)=>r[i]+=(v-b.p[i])*3);for(let g=0;g<40;g++){const j=r.findIndex((v,i)=>v<mn[i]);if(j<0)break;const k=r.map((v,i)=>[v-mn[i],i]).sort((a,c)=>c[0]-a[0])[0][1];r[j]++;r[k]--}return r}
+function planOf(t){const me=t.i===W.u.t,o=osch(t),d=dsch(t),k=[me,o.n,o.p,!!o.gun,d.n,d.p].join('|');return planC[k]=planC[k]||(()=>{const a=planFor(o,OFFS,PLAN_O),b=planFor(d,DEFS,PLAN_D),r={QB:me?4:3,K:me?2:1};
+  const split=(n,ks,w,mn)=>{const z=sum(w),v=w.map((x,i)=>Math.max(mn[i],n*x/z)),q=v.map(Math.floor),od=v.map((x,i)=>[x-q[i],i]).sort((x,y)=>y[0]-x[0]);let left=n-sum(q);for(let i=0;left>0;i++,left--)q[od[i%od.length][1]]++;while(left<0){const j=q.map((x,i)=>[x-mn[i],i]).sort((x,y)=>y[0]-x[0])[0][1];q[j]--;left++}ks.forEach((x,i)=>r[x]=q[i])};
+  split(me?39:24,['RB','WR','TE','OL'],a,me?[0,0,0,0]:[2,3,2,8]);split(me?40:28,['DL','LB','CB','S'],b,me?[0,0,0,0]:[5,3,3,3]);return r})()}
 const planC={};
 const planPos=p=>p.lv==='hs'&&W.board[p.i]?.pp||p.pos;       // you can sign a receiver to play running back
 const myCommits=()=>Object.keys(W.board).map(P).filter(p=>p&&p.lv==='hs'&&p.cm===W.u.t);
