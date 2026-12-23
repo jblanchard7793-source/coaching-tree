@@ -3,6 +3,7 @@ const SKIN=['#f3cfb0','#e6b48f','#cf9468','#a86f47','#81502f','#5e3820','#472a19
 const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const mix=(a,b,t)=>{const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),c=k=>Math.round((x>>k&255)*(1-t)+(y>>k&255)*t);return '#'+((1<<24)+(c(16)<<16)+(c(8)<<8)+c(0)).toString(16).slice(1)};
 const on=h=>lum(h)>.32?'#141216':'#ffffff';
+const pad=h=>{const w=on(h)==='#ffffff';let c=h,i=0;while((w?1.05/(lum(c)+.05):(lum(c)+.05)/.057)<5.6&&i++<14)c=mix(c,w?'#000000':'#ffffff',.06);return c};   // a team color behind small text, darkened only as far as it must be
 const vis=h=>{let c=h,i=0;while(lum(c)<.24&&i++<12)c=mix(c,'#ffffff',.14);return c};           // readable on the dark ground
 const accent=t=>{const a=[t.c,t.d].sort((x,y)=>sat(y)-sat(x));return lum(a[0])<.03?vis(lum(a[1])>.03?a[1]:a[0]):vis(a[0])};
 const sat=h=>{const n=parseInt(h.slice(1),16),a=[n>>16,n>>8&255,n&255],m=Math.max(...a),l=Math.min(...a);return m?(m-l)/m*(m/255):0};
