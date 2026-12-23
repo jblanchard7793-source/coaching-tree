@@ -1,35 +1,25 @@
 // ---------- Sound: everything is made here in code, so there is nothing to download and it plays offline ----------
 // what the player likes, kept apart from the career so it stays when he starts a new one
 const Opt={snd:1,vol:.8,rep:1,shake:1,buzz:1,glow:1,wx:1,async load(){try{const o=JSON.parse(await Save.get('opt')||'{}');for(const k in o)if(k in this&&typeof o[k]==='number')this[k]=o[k]}catch(e){}},save(){const {snd,vol,rep,shake,buzz,glow,wx}=this;Save.put('opt',JSON.stringify({snd,vol,rep,shake,buzz,glow,wx}))}};
-const Snd=(()=>{let ac=null,out,bus,noise,talk,crowd=null,wxN=null,mood=.2,lv='hs',on=0,q=0,last={};
+const Snd=(()=>{let ac=null,out,bus,noise,wxN=null,lv='hs',on=0,q=0,last={};
 const now=()=>ac.currentTime,R_=(a,b)=>a+Math.random()*(b-a);
-// one long strip of hiss, and one of forty people talking and shouting over each other
-function strips(c){const sr=c.sampleRate,n=c.createBuffer(1,sr*3,sr),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const L=5,r=22050,N=r*L,t=c.createBuffer(1,N,r),x=t.getChannelData(0);for(let v=0;v<46;v++){let f=R_(120,330),at=R_(0,L);const end=at+L-.2;while(at<end){const len=R_(.12,.5),a=R_(.25,1)*(v<6?1.4:.7),f0=f*R_(.85,1.25),f1=f0*R_(.8,1.2),n0=Math.floor(at*r),m=Math.floor(len*r);let ph=0;for(let i=0;i<m;i++){const u=i/m;ph+=(f0+(f1-f0)*u)/r;ph-=Math.floor(ph);x[(n0+i)%N]+=(ph<.35?1-ph/.35:-.35)*Math.sin(u*Math.PI)*a}at+=len+R_(.02,.35)}}
-  let k=0;for(const s of x)k=Math.max(k,Math.abs(s));for(let i=0;i<N;i++)x[i]/=k;return [n,t]}
+function strips(c){const sr=c.sampleRate,n=c.createBuffer(1,sr*3,sr),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return n}
 function graph(c){const m=c.createGain(),cp=c.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.2;const lim=c.createWaveShaper(),k=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1,a=Math.abs(x);k[i]=Math.sign(x)*(a<.7?a:.7+.25*Math.tanh((a-.7)/.25))}lim.curve=k;m.connect(cp);cp.connect(lim);lim.connect(c.destination);m.gain.value=.0001;return m}
-function init(){if(ac)return true;const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;try{ac=new C();out=graph(ac);bus=ac.createGain();bus.connect(out);[noise,talk]=strips(ac);return true}catch(e){console.warn(e);ac=null;return false}}
+function init(){if(ac)return true;const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;try{ac=new C();out=graph(ac);bus=ac.createGain();bus.connect(out);noise=strips(ac);return true}catch(e){console.warn(e);ac=null;return false}}
 const env=(g,t,a,p,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 const src=(b,loop)=>{const s=ac.createBufferSource();s.buffer=b;s.loop=!!loop;return s};
 function hiss(t,type,f,q_,p,a,d,f2){const s=src(noise),fl=ac.createBiquadFilter(),g=ac.createGain();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+a+d);fl.Q.value=q_;env(g,t,a,p,d);s.connect(fl);fl.connect(g);g.connect(bus);s.start(t,R_(0,2));s.stop(t+a+d+.05)}
 function tone(t,type,f,f2,p,a,d,to=bus){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);env(g,t,a,p,d);o.connect(g);g.connect(to);o.start(t);o.stop(t+a+d+.05);return o}
-// the stands: a low rumble, a murmur of voices and a bright roar, mixed by how excited they are
-function stands(){const g=(v)=>{const x=ac.createGain();x.gain.value=v;return x},bed=src(noise,1),lo=ac.createBiquadFilter(),gl=g(0),vo=src(talk,1),v2=src(talk,1),vf=ac.createBiquadFilter(),gv=g(0),br=src(noise,1),bf=ac.createBiquadFilter(),b2=ac.createBiquadFilter(),gb=g(0),all=g(1);
-  lo.type='lowpass';lo.frequency.value=420;vf.type='bandpass';vf.frequency.value=720;vf.Q.value=.5;bf.type='bandpass';bf.frequency.value=950;bf.Q.value=.8;b2.type='peaking';b2.frequency.value=1500;b2.gain.value=6;v2.playbackRate.value=1.23;br.playbackRate.value=.9;
-  bed.connect(lo);lo.connect(gl);vo.connect(vf);v2.connect(vf);vf.connect(gv);br.connect(bf);bf.connect(b2);b2.connect(gb);const top=ac.createBiquadFilter();top.type='lowpass';top.frequency.value=3000;top.Q.value=.3;const vh=ac.createBiquadFilter();vh.type='highshelf';vh.frequency.value=1100;vh.gain.value=5;gv.connect(vh);for(const x of [gl,vh,gb])x.connect(top);top.connect(all);all.connect(bus);bed.start(0,R_(0,2));vo.start(0,R_(0,4));v2.start(0,R_(0,4));br.start(0,R_(0,2));return {gl,gv,gb,bf,all,s:[bed,vo,v2,br]}}
 const ok=()=>on&&ac&&ac.state==='running'&&Opt.snd,gap=(k,s)=>{const t=now();if(t-(last[k]??-9)<s)return false;last[k]=t;return true};
 function rain(k){if(wxN){try{wxN.s.stop()}catch(e){}wxN.g.disconnect();wxN=null}if(!k)return;const s=src(noise,1),f=ac.createBiquadFilter(),g=ac.createGain();f.type=k==='rain'?'highpass':'bandpass';f.frequency.value=k==='rain'?2600:380;f.Q.value=.4;g.gain.value=k==='rain'?.05:.035;s.connect(f);f.connect(g);g.connect(bus);s.start();wxN={s,g}}
-const SIZE={hs:.5,col:1,pro:1.05};
 return {get ac(){return ac},get on(){return on},
   // must be called from a tap: browsers keep sound off until then
-  start(level,wx){lv=level||'hs';if(!Opt.snd){on=1;return}if(!init())return;on=1;ac.resume?.();if(!crowd)crowd=stands();rain(Opt.wx?wx:'');out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(Opt.vol,now(),.5);this.level(.12,1)},
-  stop(){on=0;if(!ac)return;out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(.0001,now(),.25);clearTimeout(q);q=setTimeout(()=>{if(!on){if(crowd){for(const s of crowd.s)try{s.stop()}catch(e){}crowd.all.disconnect();crowd=null}rain('');ac.suspend?.()}},1400)},
+  start(level,wx){lv=level||'hs';if(!Opt.snd){on=1;return}if(!init())return;on=1;ac.resume?.();rain(Opt.wx?wx:'');out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(Opt.vol,now(),.5)},
+  stop(){on=0;if(!ac)return;out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(.0001,now(),.25);clearTimeout(q);q=setTimeout(()=>{if(!on){rain('');ac.suspend?.()}},1400)},
   set(k,wx){if(!k){if(ac)out.gain.setTargetAtTime(.0001,now(),.08);return}if(on)this.start(lv,wx)},
   hush(h){if(!ac||!on)return;h?ac.suspend?.():ac.resume?.()},
-  // 0 quiet to 1 losing their minds
-  level(m,force){if(!crowd||!ok()&&!force)return;if(Math.abs(m-mood)<.015&&!force)return;mood=m;const t=now(),k=SIZE[lv],u=m<mood?.9:.25;crowd.gl.gain.setTargetAtTime((.1+m*.3)*k,t,u);crowd.gv.gain.setTargetAtTime((.13+m*1.15)*k,t,u);crowd.gb.gain.setTargetAtTime(m*m*.3*k,t,u);crowd.bf.frequency.setTargetAtTime(800+m*500,t,.4)},
-  roar(p=1){if(!ok()||!gap('roar',.8))return;const t=now(),k=SIZE[lv]*p;hiss(t,'bandpass',620,.7,.32*k,.16,1.9,1050);hiss(t+.05,'bandpass',1500,1,.12*k,.22,1.5);for(let i=0;i<(lv==='hs'?3:5);i++)tone(t+R_(.05,.6),'triangle',R_(700,1200),R_(1300,2100),.018*k,.08,R_(.25,.6))},
-  groan(p=1){if(!ok()||!gap('roar',.8))return;const t=now(),k=SIZE[lv]*p;hiss(t,'bandpass',560,.9,.34*k,.2,1.2,260)},
+  // no crowd: a computer-made one sounds like static, so these stay silent until there is a real recording
+  level(){},roar(){},groan(){},
   whistle(long){if(!ok()||!gap('wh',.7))return;const t=now(),d=long?.75:.36,g=ac.createGain(),tr=ac.createOscillator(),tg=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.085,t+.015);g.gain.setValueAtTime(.085,t+d-.05);g.gain.linearRampToValueAtTime(.0001,t+d);tr.frequency.value=41;tg.gain.value=.045;tr.connect(tg);tg.connect(g.gain);tr.start(t);tr.stop(t+d);const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1800;g.connect(f);f.connect(bus);for(const [h,a] of [[2430,.6],[2790,.5],[5050,.12]]){const o=ac.createOscillator(),q=ac.createGain();o.frequency.setValueAtTime(h*.94,t);o.frequency.linearRampToValueAtTime(h,t+.03);q.gain.value=a;o.connect(q);q.connect(g);o.start(t);o.stop(t+d+.02)}},
   // pads: a crack on top and a thump underneath. p goes from a wrap-up to a hit you feel
   hit(p=.5){if(!ok()||!gap('hit',.06))return;const t=now();hiss(t,'lowpass',900+p*2600,.8,.3+p*.5,.002,.05+p*.05);hiss(t+.004,'bandpass',2300,1.5,.12+p*.3,.001,.028);tone(t,'sine',120+p*30,46,.35+p*.5,.003,.12+p*.1);if(p>.6)hiss(t+.03,'bandpass',420,1,.24*p,.01,.16)},
