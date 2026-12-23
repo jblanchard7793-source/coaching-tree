@@ -1,25 +1,33 @@
-// ---------- Sound: everything is made here in code, so there is nothing to download and it plays offline ----------
+// ---------- Sound: real crowds (crowd.js) and everything else made here in code, so it all plays offline ----------
 // what the player likes, kept apart from the career so it stays when he starts a new one
 const Opt={snd:1,vol:.8,rep:1,shake:1,buzz:1,glow:1,wx:1,async load(){try{const o=JSON.parse(await Save.get('opt')||'{}');for(const k in o)if(k in this&&typeof o[k]==='number')this[k]=o[k]}catch(e){}},save(){const {snd,vol,rep,shake,buzz,glow,wx}=this;Save.put('opt',JSON.stringify({snd,vol,rep,shake,buzz,glow,wx}))}};
-const Snd=(()=>{let ac=null,out,bus,noise,wxN=null,lv='hs',on=0,q=0,last={};
+const Snd=(()=>{let ac=null,out,bus,noise,wxN=null,clips={},bed=null,mood=.2,lv='hs',on=0,q=0,last={};
 const now=()=>ac.currentTime,R_=(a,b)=>a+Math.random()*(b-a);
 function strips(c){const sr=c.sampleRate,n=c.createBuffer(1,sr*3,sr),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return n}
 function graph(c){const m=c.createGain(),cp=c.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.2;const lim=c.createWaveShaper(),k=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1,a=Math.abs(x);k[i]=Math.sign(x)*(a<.7?a:.7+.25*Math.tanh((a-.7)/.25))}lim.curve=k;m.connect(cp);cp.connect(lim);lim.connect(c.destination);m.gain.value=.0001;return m}
-function init(){if(ac)return true;const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;try{ac=new C();out=graph(ac);bus=ac.createGain();bus.connect(out);noise=strips(ac);return true}catch(e){console.warn(e);ac=null;return false}}
+function init(){if(ac)return true;const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;try{ac=new C();out=graph(ac);bus=ac.createGain();bus.connect(out);noise=strips(ac);load();return true}catch(e){console.warn(e);ac=null;return false}}
 const env=(g,t,a,p,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 const src=(b,loop)=>{const s=ac.createBufferSource();s.buffer=b;s.loop=!!loop;return s};
 function hiss(t,type,f,q_,p,a,d,f2){const s=src(noise),fl=ac.createBiquadFilter(),g=ac.createGain();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+a+d);fl.Q.value=q_;env(g,t,a,p,d);s.connect(fl);fl.connect(g);g.connect(bus);s.start(t,R_(0,2));s.stop(t+a+d+.05)}
 function tone(t,type,f,f2,p,a,d,to=bus){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);env(g,t,a,p,d);o.connect(g);g.connect(to);o.start(t);o.stop(t+a+d+.05);return o}
+// the crowd recordings, unpacked once. The steady crowd starts as soon as its recording is ready
+function load(){if(typeof CROWD==='undefined')return;for(const k in CROWD){const b=atob(CROWD[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);try{ac.decodeAudioData(u.buffer,x=>{clips[k]=x;seats()},()=>{})?.catch?.(()=>{})}catch(e){}}}
+const bv=m=>(.2+.75*m)*(lv==='hs'?.8:1);
+function seats(){const k=lv==='hs'?'beds':'bed';if(!on||!clips[k]||bed?.k===k)return;hushBed();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=clips[k];s.loop=true;s.loopStart=.15;s.loopEnd=clips[k].duration>17?18.15:16.15;g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.setTargetAtTime(bv(mood),ac.currentTime,.6);s.connect(g);g.connect(bus);s.start(0,.15+Math.random()*12);bed={k,s,g}}
+function hushBed(){if(bed){try{bed.s.stop()}catch(e){}bed.g.disconnect();bed=null}}
+function yell(k,v){const b=clips[k];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=R_(.96,1.05);g.gain.value=v;s.connect(g);g.connect(bus);s.start(now())}
 const ok=()=>on&&ac&&ac.state==='running'&&Opt.snd,gap=(k,s)=>{const t=now();if(t-(last[k]??-9)<s)return false;last[k]=t;return true};
 function rain(k){if(wxN){try{wxN.s.stop()}catch(e){}wxN.g.disconnect();wxN=null}if(!k)return;const s=src(noise,1),f=ac.createBiquadFilter(),g=ac.createGain();f.type=k==='rain'?'highpass':'bandpass';f.frequency.value=k==='rain'?2600:380;f.Q.value=.4;g.gain.value=k==='rain'?.05:.035;s.connect(f);f.connect(g);g.connect(bus);s.start();wxN={s,g}}
 return {get ac(){return ac},get on(){return on},
   // must be called from a tap: browsers keep sound off until then
-  start(level,wx){lv=level||'hs';if(!Opt.snd){on=1;return}if(!init())return;on=1;ac.resume?.();rain(Opt.wx?wx:'');out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(Opt.vol,now(),.5)},
-  stop(){on=0;if(!ac)return;out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(.0001,now(),.25);clearTimeout(q);q=setTimeout(()=>{if(!on){rain('');ac.suspend?.()}},1400)},
+  start(level,wx){lv=level||'hs';if(!Opt.snd){on=1;return}if(!init())return;on=1;ac.resume?.();seats();rain(Opt.wx?wx:'');out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(Opt.vol,now(),.5)},
+  stop(){on=0;if(!ac)return;out.gain.cancelScheduledValues(now());out.gain.setTargetAtTime(.0001,now(),.25);clearTimeout(q);q=setTimeout(()=>{if(!on){hushBed();rain('');ac.suspend?.()}},1400)},
   set(k,wx){if(!k){if(ac)out.gain.setTargetAtTime(.0001,now(),.08);return}if(on)this.start(lv,wx)},
   hush(h){if(!ac||!on)return;h?ac.suspend?.():ac.resume?.()},
-  // no crowd: a computer-made one sounds like static, so these stay silent until there is a real recording
-  level(){},roar(){},groan(){},
+  // 0 quiet to 1 losing their minds: quick to rise, slow to settle
+  level(m){if(!bed||Math.abs(m-mood)<.015)return;const up=m>mood;mood=m;bed.g.gain.setTargetAtTime(bv(m),now(),up?.25:1.1)},
+  roar(p=1){if(!ok()||!gap('roar',1.6))return;const v=Math.min(1,.45+p*.5);yell(lv==='hs'?(p>=.95?'hstd':'hsup'):p>=1.1?'td':p>=.75?'big':Math.random()<.5?'up':'up2',v)},
+  groan(p=1){if(!ok()||!gap('roar',1.6))return;yell('aw',(lv==='hs'?.45:.7)*Math.min(1,.5+p*.5))},
   whistle(long){if(!ok()||!gap('wh',.7))return;const t=now(),d=long?.75:.36,g=ac.createGain(),tr=ac.createOscillator(),tg=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.085,t+.015);g.gain.setValueAtTime(.085,t+d-.05);g.gain.linearRampToValueAtTime(.0001,t+d);tr.frequency.value=41;tg.gain.value=.045;tr.connect(tg);tg.connect(g.gain);tr.start(t);tr.stop(t+d);const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1800;g.connect(f);f.connect(bus);for(const [h,a] of [[2430,.6],[2790,.5],[5050,.12]]){const o=ac.createOscillator(),q=ac.createGain();o.frequency.setValueAtTime(h*.94,t);o.frequency.linearRampToValueAtTime(h,t+.03);q.gain.value=a;o.connect(q);q.connect(g);o.start(t);o.stop(t+d+.02)}},
   // pads: a crack on top and a thump underneath. p goes from a wrap-up to a hit you feel
   hit(p=.5){if(!ok()||!gap('hit',.06))return;const t=now();hiss(t,'lowpass',900+p*2600,.8,.3+p*.5,.002,.05+p*.05);hiss(t+.004,'bandpass',2300,1.5,.12+p*.3,.001,.028);tone(t,'sine',120+p*30,46,.35+p*.5,.003,.12+p*.1);if(p>.6)hiss(t+.03,'bandpass',420,1,.24*p,.01,.16)},
