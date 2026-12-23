@@ -12,6 +12,7 @@ window.Offline={ready:false,prompt:null,fresh:null,
   document.addEventListener('click',e=>{const k=e.target.closest('[data-off]')?.dataset.off;if(k==='share')this.share();if(k==='install'){this.prompt?.prompt();this.prompt=null}if(k==='update'&&this.fresh)this.fresh.postMessage('go')});
   navigator.storage?.persist?.().catch(()=>{});if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
   let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true});
-  try{const r=await navigator.serviceWorker.register('sw.js');const wait=w=>{if(w&&r.active){this.fresh=w;this.redraw()}};wait(r.waiting);r.addEventListener('updatefound',()=>{const w=r.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)wait(w)})});
+  try{const r=await navigator.serviceWorker.register('sw.js');const wait=w=>{if(w&&r.active){this.fresh=w;this.redraw()}};wait(r.waiting);const see=w=>{if(!w)return;const ok=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)wait(w)};w.addEventListener('statechange',ok);ok()};see(r.installing);r.addEventListener('updatefound',()=>see(r.installing));
+   const look=()=>r.update().catch(()=>{});if(had)look();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(this.at||0)>6e5){this.at=Date.now();look()}});
    await navigator.serviceWorker.ready;this.ready=true;this.redraw()}catch(e){console.warn(e)}}};
 Offline.start();
