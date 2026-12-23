@@ -178,7 +178,7 @@ class Game{
     this.first=R()<.5?0:1;this.off=this.first;this.log=[];this.done=false;this.qs=[[0,0]];this.calls=[null,null];this.side=0;this.hs=[{l:[],n:{}},{l:[],n:{}}];this.drv={n:0,y:0};this.kick();
     for(const u of this.T)for(const i of new Set([u.qb,...u.rb,...u.wr,...u.te,...u.ol,...u.dl,...u.lb,...u.cb,...u.s,u.k,u.pr].map(p=>p?.i)))if(P(i))st_(P(i),'g');
     for(const u of this.T)if(u.t.i===W.u?.t)for(const q of [u.qb,...u.rb,...u.wr,...u.te,...u.ol,...u.dl,...u.lb,...u.cb,...u.s,u.k])if(q?.two&&P(q.i)){const p=P(q.i);st_(p,'g2');p.sp={...p.sp,[q.pos]:(p.sp?.[q.pos]||0)+1}}
-    this.rd=this.T.map(u=>{const b=baseMix(u);return {b,v:{...b},say:{},h:1,tr:0}});this.dh=[0,0].map(()=>({box:0,blitz:0,drop:0}));this.mu=[{},{}];this.home=.8;this.base={hs:.51,col:.575,pro:.605}[this.lv]}
+    this.rd=this.T.map(u=>{const b=baseMix(u);return {b,v:{...b},say:{},h:1,tr:0}});this.dh=[0,0].map(()=>({box:0,blitz:0,drop:0}));this.mu=[{},{}];this.home=.8;this.live=W.u?.t===h.i||W.u?.t===a.i;this.base={hs:.51,col:.575,pro:.605}[this.lv]}
   b(p,k,n=1){st_(p,k,n);const x=this.box[p.i]=this.box[p.i]||{};x[k]=(x[k]||0)+n}
   kick(){this.yl=cl(Math.round(25+nrm()*4+(R()<.08?20:0)),8,60);this.dn=1;this.di=10;this.drv={n:0,y:0,s:this.yl}}
   add(s,n){this.sc[s]+=n;this.qs[this.qs.length-1][s]+=n}
@@ -230,15 +230,18 @@ class Game{
     const tg=PL.sets||(PL.rt?'pass':'');for(const x of new Set([tg,PL.rt?'':'run']))if(x)H.n[x]=(H.n[x]||0)+1;
     const isRun=['inside','outside','qbrun'].includes(call);
     // defence: emphasis and pressure
-    let box=D.d.box+({run:.6,pass:-.6,bal:0}[D.gp.key]);let bl=D.d.blitz*.7+D.gp.blitz*.18;if(dc==='box')box+=.7;if(dc==='drop'){box-=.5;bl=0}if(dc==='blitz')bl=1;{const h=this.dh[1-s];for(const k in h)h[k]+=((dc===k?1:0)-h[k])*.15}if(!dc)bl+=runL*.35;
+    let box=D.d.box+({run:.6,pass:-.6,bal:0}[D.gp.key]);let bl=D.d.blitz*.7+D.gp.blitz*.18;if(dc==='box')box+=.7;if(dc==='drop'){box-=.5;bl=0}if(dc==='blitz'||dc==='c0')bl=1;if(dc==='c2'||dc==='c4')box-=.3;{const h=this.dh[1-s];for(const k in h)h[k]+=((dc===k?1:0)-h[k])*.15}if(!dc)bl+=runL*.35;
     if(!D.gp.user)box+=(tend-.5)*.9; const guess=(tend>.62?(isRun?-.35:.5):tend<.35?(isRun?.5:-.3):0);
     const blitz=R()<bl;const home=s===0?this.home:-this.home*.4;const star=D.gp.star;
+    // in your games the defense lines up in a real coverage, matched to the formation
+    if(this.live){ev.hz=(s===0?1:-1)*cl(Math.sin(this.yl*7.3+ev.c)*4,-3,3);ev.cov=Cover.call(D,{dc,ln,blitz,di:this.di,dn:this.dn,lv,yl:this.yl});ev.al=Cover.line(D,{L,cb:CB,ln,lv,cov:ev.cov,blitz,yl:this.yl,hz:ev.hz})}
     if(isRun){const cs=whoIs(PL,F,side),c=L[cs].p;ev.cs=cs;ev.k='run';ev.p=c;ev.call=call;ev.dir=side;
       const ol=pick(O.ol),dl=pick(D.dl);const pw=call==='inside',cr=pw?c.a[1]*.45+c.a[c.pos==='QB'?0:2]*.55:c.a[0]*.6+c.a[c.pos==='QB'?0:2]*.4;const d=(O.rblk*.58+cr*.42-D.rstop)/10+(O.eo-D.ed)*.22+home*.25-box*.85+guess+(blitz?(ln.in>.06?(Z==='in'?-.9:1.1):R()<.5?-1.1:1.2):0)+(c.i===star?-.9:0)+cl(((ol.a[3]-O.rblk)-(dl.a[3]-D.rstop))*.035,-1,1);
       let y=(pw?4:4.4)+(O.t.lv==='hs'?.6:0)+d*.95+edge+lk*5.5+(ev.read?-2.1:0)+(ev.bite?2.6:0)+nrm()*Math.max(.8,(pw?2.3:3.5)+(PL.v||0));if(R()<cl(.055+(PL.b||0)+edge*.012+lk*.07+(ev.bite?.04:0)+d*.017+(c.a[0]-D.dspd)/330+(blitz?.02:0),.008,.3))y+=4-Math.log(1-R())*(9+cl((c.a[0]-D.dspd)*.35,-4,9));
       y=Math.round(cl(y,-6,100));if(this.yl+y>=100)y=100-this.yl;if(this.yl+y<=0)y=1-this.yl;ev.yd=y;this.b(c,'ra');this.b(c,'ry',y);const tk0=y<5?wpick([...D.dl,...D.lb],p=>Math.pow(p.o,3)*(p.pos==='LB'?1.7:1)):wpick([...D.lb,...D.s,...D.cb],p=>Math.pow(p.o,3)*(p.pos==='LB'?1.6:p.pos==='S'?1.3:.8));const tk=ev.read&&y<6?ev.read:tk0;ev.tk=tk;if(ev.read&&y<=2)note.push(`${ev.read.ln} read it all the way`);else if(ev.bite&&y>=5)note.push(`${ev.bite.ln} bit on the fake`);else if(y>=7&&y<25&&pw&&ol.a[3]>dl.a[3]&&R()<.6)note.push(`${ol.ln} moved ${dl.ln} out of the way`);else if(y<=0&&dl.a[3]>ol.a[3]+4&&R()<.6)note.push(`${dl.ln} beat ${ol.ln} off the ball`);
       if(this.yl+y<100){this.b(tk,'tk');if(R()<.0105*(c.tr===4?1.3:1)){ev.fum=1}}
       ev.x=`${c.ln} on the ${PL.n} ${y>0?'for '+y:y===0?'for no gain':'for a loss of '+-y}`;t=y>=0?ri(24,38):ri(26,36)}
+    else if(this.live){const r=this.air(ev,{PL,L,O,D,side,s,note,adj:cl((O.eo-D.ed)*.014+home*.01+cl(edge*.075,-.09,.09)+lk*.16+box*.02+(O.o.run>.6&&this.di<=10?.02:0),-.2,.2)});if(r.end)return r.end;t=r.t}
     else{const q=O.qb;ev.k='pass';ev.qb=q;ev.call=call;const act=O.o.run>.6&&this.di<=10?.055:0;const rs=wpick(D.dl,p=>Math.pow(p.a[2],3)),bk=pick(O.ol);
       const pr=cl(.2+cl(((rs.a[2]-D.rush)-(bk.a[2]-O.pblk))*.0035,-.08,.1)+(D.rush-O.pblk)/105+(blitz?.17:0)+(D.ed-O.eo)*.012-(call==='screen'||call==='short'?.09:0)-(O.o.gun?.02:0)-act*.5+(dc==='drop'?-.12:0),.05,.75),press=R()<pr;
       if(press&&R()<cl(.31-(q.a[0]-60)/260-(q.a[3]-{hs:41,col:67,pro:82}[this.lv])/240,.1,.5)){let y=-ri(4,9);if(this.yl+y<1)y=1-this.yl;if(R()<cl(qi*.2+.08,0,.38)){ev.qb=q;ev.tw=1;{const e=elig(PL,F,side).filter(([q])=>L[q])[0];ev.ts=e[0];ev.rt=e[1];ev.p=L[e[0]].p;ev.air=Math.min(14,106-this.yl)}this.b(q,'pa');ev.x=`${q.ln} is about to go down and throws it away`;t=6;ev.yd=0}else{const k=R()<.6?rs:wpick([...D.dl,...D.lb],p=>Math.pow(p.a[p.pos==='DL'?2:0],3)*(p.pos==='LB'?(blitz?1.2:.35):1));if(k===rs&&rs.a[2]>bk.a[2]){note.push(`${rs.ln} got past ${bk.ln}`)}ev.k='sack';ev.p=q;ev.yd=y;ev.tk=k;this.b(k,'sk');this.b(k,'tk');this.b(q,'ra');this.b(q,'ry',y);ev.x=`${k.ln} sacks ${q.ln} for a loss of ${-y}`;ev.big=1;if(R()<.09)ev.fum=1;t=ri(26,36)}}
@@ -273,7 +276,7 @@ class Game{
   outOf(O,D,ev){for(const [u,s] of [[O,'o'],[D,'d']])for(const [i,k,sd,x] of u.oop||[])if(sd===s&&R()<x){const p=P(i);if(p.inj)continue;this.hurt(p,ev);if(p.inj&&k!==p.pos)p.hw=k;return}}
   hurt(p,ev){p=P(p.i);if(p.inj)return;const w=R()<.55?ri(1,2):R()<.8?ri(3,6):ri(8,24);p.inj=w;p.it=pick(w<3?['ankle sprain','bruised shoulder','stinger','tight hamstring']:w<8?['high ankle sprain','sprained knee','broken hand','pulled hamstring']:['torn ACL','broken leg','torn Achilles','shoulder surgery']);ev.hurt=p;ev.x+=`. ${p.ln} is down on the field`;ev.big=Math.max(ev.big,1);
     for(const u of this.T)if(u.t.i===p.t){const g=u.gp;const n=units(u.t,this.q>2);n.gp=g;Object.assign(u,n)}}
-  fin(ev,t){this.c-=t;ev.sc=[...this.sc];ev.q=ev.q;const late=ev.q>=4&&ev.c<150&&Math.abs(this.sc[0]-this.sc[1])<=8;if(late&&ev.yd>=8)ev.big=Math.max(ev.big,2);this.log.push(ev);
+  fin(ev,t){this.c-=t;ev.sc=[...this.sc];ev.q=ev.q;const pv=this.log[this.log.length-1];if(pv?.trk)pv.trk=pv.fx=pv.al=null;const late=ev.q>=4&&ev.c<150&&Math.abs(this.sc[0]-this.sc[1])<=8;if(late&&ev.yd>=8)ev.big=Math.max(ev.big,2);this.log.push(ev);
     if(this.q>4){if(ev.td||ev.fum||ev.int||ev.tod||ev.k==='fg'||ev.k==='punt'){this.otn++;if((ev.rtd||this.otn%2===0)&&this.sc[0]!==this.sc[1])this.done=true;else{this.off=this.otn%2?1-this.ot0:this.ot0;this.yl=75;this.dn=1;this.di=10;if(this.otn>10&&this.sc[0]===this.sc[1])this.add(R()<.5?0:1,2),this.done=true}}return ev}
     if(this.c<=0){if(this.q===2){this.off=1-this.first;this.kick();ev.half=1;for(const q of this.rd)for(const k in q.v)q.v[k]+=(q.b[k]-q.v[k])*.35;for(const u of this.T){const l=roster(u.t).filter(p=>p.hf);if(l.length||u.tw){l.forEach(p=>delete p.hf);const g=u.gp;Object.assign(u,units(u.t,1));u.gp=g}}}
       if(this.q===4){if(this.sc[0]===this.sc[1]){this.q=5;this.c=0;this.ot0=R()<.5?0:1;this.otn=0;this.off=this.ot0;this.yl=75;this.dn=1;this.di=10;this.qs.push([0,0]);ev.ot=1}else this.done=true}

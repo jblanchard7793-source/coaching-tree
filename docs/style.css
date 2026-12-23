@@ -117,4 +117,5 @@ nav.bot{display:grid;grid-template-columns:repeat(5,1fr);margin:6px -12px 0;padd
 .ops{display:grid;gap:14px}.ops>.row{flex-wrap:nowrap}.ops>.row>div:first-child{flex:1}.ops .seg{flex:none;background:var(--p2)}.ops .seg button{min-height:44px;min-width:44px;text-align:center}@media(max-width:420px){.ops .seg button{padding-inline:9px}}
 @media(min-width:900px){.cr{grid-template-columns:repeat(6,auto)}}
 .lk small{color:var(--ink)}.ask .lk small{color:inherit}.ask .seg button,.gm .seg button{min-height:44px}.sc .card .row>button{min-height:40px}
+.call .cvn{font-style:normal;font-weight:400;opacity:.8;white-space:nowrap}
 .hero:after{background:linear-gradient(#0d0a1455,#0d0a14c4 38%,#0d0a14e0)!important}.off{display:grid;gap:8px;max-width:560px;margin-top:18px;padding:14px;border-radius:10px;background:#0d0a14b3}.off h3{margin:0}.off p{margin:0;font-size:16px;line-height:1.45}
