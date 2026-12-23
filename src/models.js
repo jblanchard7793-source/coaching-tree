@@ -139,6 +139,7 @@ function pose(m,dt,st){const q=m.q,bo=m.bo,k14=1-Math.exp(-dt*15);if(st!==m.ls){
   else if(st==='block'){const p=Math.sin((m.bp=(m.bp||m.ph)+dt*9)),e=.12*Math.sin(m.bp*.37);Object.assign(T,{lean:.5+e*.3,thR:-.62+p*.28,thL:-.62-p*.28,knR:.95+Math.max(0,p)*.35,knL:.95+Math.max(0,-p)*.35,ftR:-.1,ftL:-.1,abR:.22,abL:.22,aR:-.8-e*.5,aL:-.8+e*.5,eR:1.2+e,eL:1.2-e,aRz:.12,aLz:.12,hd:-.36,tw:e*.5})}
   else if(st==='cock'){const b=slow?.03*Math.sin(m.br*2||0):0;Object.assign(T,{lean:.05,tw:-.55,aR:-.55,aL:-.75,eR:1.95,eL:1.75,aRz:.42+b,aLz:.05,aLy:-.3,hd:-.02});if(slow){T.thR=.16;T.thL=-.3;T.knR=.22;T.knL=.34;T.abR=.16;T.abL=.14}}
   else if(st==='throw'){const u=cl(sT/.24,0,1),w=cl((sT-.24)/.22,0,1),e=u*u;Object.assign(T,{lean:.02+e*.16+w*.22,tw:-.85+e*1.45+w*.35,aRz:1.62-w*.75,aRy:-.55+e*1.35+w*.55,aR:0-w*.35,eR:.1,eRz:1.95-e*1.8,aL:-1.25+e*1.0,aLz:.35-e*.15,eL:.35+e*.9,hd:-.1,thR:.34-w*.5,thL:-.52,knR:.3+w*.5,knL:.25,abR:.12,abL:.1,ftR:.35*e})}
+  else if(st==='give'){Object.assign(T,{lean:Math.max(T.lean,.2),aR:-.95,aL:-.8,eR:.5,eL:.75,aRz:-.02,aLz:.0,tw:0,hd:-.12})}
   else if(st==='catch'){T.aR=T.aL=-1.95;T.eR=T.eL=.55;T.aRz=T.aLz=-.05;T.hd=-.3;T.lean*=.6}
   else if(st==='wrap'){T.lean=.62+run*.1;T.aR=T.aL=-1.45;T.eR=T.eL=.45;T.aRz=T.aLz=.5;T.hd=-.5;T.knR+=.25;T.knL+=.25;T.thR-=.2;T.thL-=.2}
   else if(st==='carry'){T.aR=-.12+.1*qn*S;T.aRz=.2;T.eR=1.75;T.eRz=-.18;T.aRy=.18;if(m.sa>0){m.sa-=dt;T.aL=-1.45;T.aLz=.75;T.eL=.12;T.tw=.35;T.rl=-.1}}
