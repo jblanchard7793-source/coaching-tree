@@ -62,7 +62,7 @@ function addColleges(){if(W.cv===2)return;W.cv=2;const old=W.tm.filter(t=>t.lv==
   for(const cf in COLS)COLS[cf].split(';').forEach(s=>{const x=s.split('|'),t=at[x[0]];if(t){t.conf=cf;return}stock(addTeam('col',x[0],x[1],'#'+x[2],'#'+x[3],+x[4],cf,x[5]),W.state)});
   news('Every top-division college is now in the game, in its real conference.',{})}
 function newWorld(o){
-  W={v:1,cv:2,rv:1,y:2026,w:1,ph:'season',nid:1,pl:{},tm:[],news:[],mail:[],u:null,hof:[],champs:[],ev:null,flags:{},state:o.state,sched:{},res:{},later:[],board:{},recs:[]};
+  W={v:1,cv:2,rv:1,fs:1,y:2026,w:1,ph:'season',nid:1,pl:{},tm:[],news:[],mail:[],u:null,hof:[],champs:[],ev:null,flags:{},state:o.state,sched:{},res:{},later:[],board:{},recs:[]};
   const add=addTeam;
   const nk=shuf([...HSNICK]),hl=STATES[o.state].split(',');hl.forEach((n,i)=>{const k=REALHS[n]?.k,j=nk.indexOf(k);if(j>=0)[nk[i],nk[j]]=[nk[j],nk[i]]});hl.forEach((n,i)=>{const c=hsCol(n,i);add('hs',n,nk[i%nk.length],c[0],c[1],hsPr(n),['North','South','East','West'][i%4]+' District',o.state)});
   for(const cf in COLS)COLS[cf].split(';').forEach(s=>{const x=s.split('|');add('col',x[0],x[1],'#'+x[2],'#'+x[3],+x[4],cf,x[5])});
