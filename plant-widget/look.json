@@ -1,0 +1,7 @@
+{"level": 4, "use": "personal", "core": "A living plant to water, feed light and trim; how much water it has, what it needs now, how close it is to blooming, and the ways to make it bloom", "asked": "none", "theme": "houseplant", "manner": null, "play": false, "build": "pet",
+"ideas": [
+{"name": "Growing stem", "body": "level: a flat potted plant whose stem gains leaves and droops when dry, beside its need in words", "move": "symbol", "holds": "leaves show growth, droop shows thirst, long shoots show it needs a trim, flower shows bloom", "own": true, "ground": "#DDEFD8, #BFDDB8, #1F5B34, #C4552D, #E0588A; night #12301F", "rows": "flower dot, way to bloom, progress", "fit": 5},
+{"name": "Bloom keys", "body": "keys: four flower heads, each one way to bloom, filled as earned", "move": "keys", "holds": "petals filled show steps done for each bloom", "own": true, "ground": "#1F5B34, #174527, #FFFFFF, #F2A7C3; night #12301F", "rows": "flower, name, steps", "fit": 3},
+{"name": "Soil level", "body": "level: water bar as the hero with the days left until dry", "move": "level", "holds": "bar length is the water in the soil", "own": true, "ground": "#D5EAF5, #B4D6E8, #12506F; night #0F2F42", "rows": "need, state", "fit": 3},
+{"name": "Care card", "body": "next: what the plant needs now as a word, one box with bloom steps", "move": "split", "holds": "word is the need, box is bloom progress", "ground": "#FFFFFF, #EEF2EC, #1F5B34; night #17211A", "rows": "name and steps", "fit": 3, "calm": true}
+]}
