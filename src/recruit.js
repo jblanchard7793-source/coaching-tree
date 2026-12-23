@@ -27,25 +27,30 @@ const NPOS={QB:2.3,RB:.85,WR:1.1,TE:.85,OL:1.15,DL:1.15,LB:.9,CB:1,S:.85,K:.2};
 const colQ=p=>p.o*.7+p.pot*.3;
 // the going rate. Players expect more from a school that has more, so the same kid costs Texas about twice what he costs UMass
 const softK=x=>x>600?600+(x-600)*.2:x;
-const worth=(p,t=myT())=>rndK((t.lv==='col'?Math.pow(nilCap(t)/3000,.22):1.3)*rawW(p));
+const worth=(p,t=myT())=>p.wo?0:rndK((t.lv==='col'?Math.pow(nilCap(t)/3000,.22):1.3)*rawW(p));
 const rawW=p=>(p.lv==='hs'?softK(50*Math.exp((pub(p)-74)/5)*NPOS[p.pos]):(x=>x>1200?1200+(x-1200)*.35:x)(105*Math.exp((colQ(p)-66)/5.1)*NPOS[p.pos]));
 const NEWCUT=.55;                                              // the rest of the budget may only be spent keeping your own players
 const newPool=()=>{const c=nilCap(myT())*NEWCUT;return Math.round(W.u.role==='HC'?c:c*.4)};
 const fifth=p=>p.lv==='col'&&p.yr===4&&p.o<79&&hash(p.i,77)<.5;  // five years to play five seasons: about half the seniors come back
-const back1=p=>p.yr<4||fifth(p), MAXR=60;
+const back1=p=>p.yr<4||fifth(p), MAXR=85;
+// how many players a school wants at each spot. It follows the offense and defense it runs: a Wing-T carries backs, an Air Raid carries receivers, a 4-3 carries linemen
+function planOf(t){const me=t.i===W.u.t,o=osch(t).p,d=dsch(t).p,k=me+'|'+o+'|'+d;planC[k]=planC[k]||(()=>{const r={QB:me?4:3,OL:me?15:9,K:me?2:1};const split=(n,ks,w,mn)=>{const z=sum(w),v=w.map((x,i)=>Math.max(mn[i],n*x/z)),q=v.map(Math.floor);let left=n-sum(q);const od=v.map((x,i)=>[x-q[i],i]).sort((a,b)=>b[0]-a[0]);for(let i=0;left>0;i++,left--)q[od[i%od.length][1]]++;while(left<0){const j=q.map((x,i)=>[x-mn[i],i]).sort((a,b)=>b[0]-a[0])[0][1];q[j]--;left++}ks.forEach((x,i)=>r[x]=q[i])};
+  split(me?22:15,['RB','WR','TE'],[o[0]+.5,o[1]+.35,o[2]+.3],me?[3,3,2]:[2,2,2]);split(me?42:28,['DL','LB','CB','S'],d.map(x=>x+.4),me?[7,5,5,4]:[5,3,3,3]);return r})();return planC[k]}
+const planC={};
+const planPos=p=>p.lv==='hs'&&W.board[p.i]?.pp||p.pos;       // you can sign a receiver to play running back
 const myCommits=()=>Object.keys(W.board).map(P).filter(p=>p&&p.lv==='hs'&&p.cm===W.u.t);
 const newSpent=()=>sum(myCommits().map(p=>W.board[p.i].n||0))+(W.u.role==='HC'?sum(allCommits().filter(p=>!W.board[p.i]).map(p=>p.nil||0)):0)+(W.sp||0);
 // in the portal you are held to the whole budget as well, raises included
 const payroll=t=>sum(roster(t).filter(p=>!p.px).map(payOf));
 const portalLeft=()=>Math.max(0,W.u.role==='HC'?Math.min(newPool()-W.sp,nilCap(myT())-payroll(myT())):newPool()-W.sp);
 const allCommits=()=>recPool().filter(p=>p&&p.lv==='hs'&&p.cm===W.u.t);
-const spotsLeft=()=>MAXR-roster(myT()).filter(p=>W.ph==='season'||W.ph==='review'?back1(p):1).length-(W.ph==='signing'||W.ph==='market'?0:allCommits().length);
+const spotsLeft=()=>MAXR-roster(myT()).filter(p=>!p.wo&&(W.ph==='season'||W.ph==='review'?back1(p):1)).length-(W.ph==='signing'||W.ph==='market'?0:allCommits().length);
 
 // ---- who he would pick, worked out once a week ----
 let RC=null;
 const STRT={QB:1,RB:1,WR:3,TE:1,OL:5,DL:4,LB:3,CB:2,S:2,K:1};
 function rctx(){const k=[W.y,W.w,W.ph,W.u.t,W.mr||0].join();if(RC&&RC.w===W&&RC.k===k)return RC;const mk_=W.ph==='market',X=[],by={};
-  for(const t of W.tm){if(t.lv!=='col')continue;const l=roster(t).filter(p=>W.ph==="season"||W.ph==="review"?back1(p):1),tp={},op={};for(const pos of POS){const q=l.filter(p=>p.pos===pos).map(colQ).sort((a,b)=>b-a);tp[pos]=q[STRT[pos]-1]??50;op[pos]=mk_?2:ROST.col[pos]-q.length}
+  for(const t of W.tm){if(t.lv!=='col')continue;const l=roster(t).filter(p=>W.ph==="season"||W.ph==="review"?back1(p):1),tp={},op={},pl=planOf(t);for(const pos of POS){const q=l.filter(p=>p.pos===pos).map(colQ).sort((a,b)=>b-a);tp[pos]=q[STRT[pos]-1]??50;op[pos]=mk_?2:pl[pos]-l.filter(p=>p.pos===pos&&!p.wo).length}
     const g=t.w+t.l,x={i:t.i,t,pr:t.pr,st:t.st,tp,op,win:cl(t.pr/100*.6+(g>3?t.w/g:t.pr/100)*.4,0,1),pro:cl((t.pr-22)/72,0,1),nil:cl(.12+.88*Math.log(nilCap(t)/3000)/Math.log(50/3),.05,1),school:acadOf(t),coach:cl(t.hc.r/100,.1,.95),fl:54+(t.pr-34)*.33};X.push(x);by[t.i]=x}
   // real money: what each school has left for new players once it sets aside enough to keep the ones it has
   const cs={};if(!mk_)for(const p of recPool())if(p&&p.cm!=null&&!(p.cm===W.u.t&&W.board[p.i]))cs[p.cm]=(cs[p.cm]||0)+(p.nil||0);
@@ -93,7 +98,7 @@ function commitTo(p,i,quiet){const c=rctx();const od=c.by[p.cm],nw=c.by[i],bd_=i
 const room_=(x,p)=>x.op[p.pos]>0||p.lv==='hs'&&x.op[p.pos]>-1&&pub(p)>=x.tp[p.pos]+5;   // a school will always make room for a star
 function decide(p,final){const c=rctx(),q=rq(p),G=()=>-Math.log(-Math.log(R()*.9998+.0001))*RT;let b=-1,bv=-1e9;const go_=(i,v)=>{v+=G();if(v>bv){bv=v;b=i}};for(const [i,v] of topsOf(p))if(room_(c.by[i],p)&&(p.cm===i||bidOf(p,c.by[i])>=0))go_(i,v+(p.cm===i?HOLD:0));if(myT().lv==='col'&&(p.lv==='hs'?canTake(p):canSign(p)))go_(W.u.t,myFit(p)+(p.cm===W.u.t?HOLD:0));
   // the rest of the staff works too: a coordinator's head coach signs his own players, and on signing day a head coach's assistants fill holes
-  const mx=c.by[W.u.t];if(mx&&!offOf(p).of&&!W.po?.[p.i]&&p.t!==W.u.t&&(W.u.role!=='HC'||final&&p.lv==='hs'&&rstar(p)<=(mx.pr>=58?3:2))&&q>=(p.lv==='hs'?mx.fl:mx.tp[p.pos]-3)&&room_(mx,p)&&bidOf(p,mx)>=0&&(W.u.role!=='HC'||needOf(p,mx)<=100)&&spotsLeft()>0)go_(W.u.t,fitOf(p,mx)+(p.cm===W.u.t?HOLD:0));
+  const mx=c.by[W.u.t];if(mx&&!offOf(p).of&&!W.po?.[p.i]&&p.t!==W.u.t&&(W.u.role!=='HC'||final&&p.lv==='hs'&&rstar(p)<=(mx.pr>=58?3:2))&&q>=(p.lv==='hs'?mx.fl:mx.tp[p.pos]-3)&&room_(mx,p)&&bidOf(p,mx)>=0&&(p.lv!=='hs'||allCommits().length<25)&&(W.u.role!=='HC'||needOf(p,mx)<=100)&&spotsLeft()>0)go_(W.u.t,fitOf(p,mx)+(p.cm===W.u.t?HOLD:0));
   if(b<0&&final)for(const x of c.X)if(x.i!==W.u.t&&x.i!==p.t&&room_(x,p)&&bidOf(p,x,1)>=0&&q>=x.fl-6&&(p.lv==='hs'||q>=x.tp[p.pos]-3))go_(x.i,fitOf(p,x));
   // a star with nowhere left to go: somebody finds him a spot
   if(b<0&&final&&p.lv==='hs'&&pub(p)>=71)for(const x of c.X)if(x.i!==W.u.t&&bidOf(p,x,1)>=0)go_(x.i,fitOf(p,x));
@@ -111,17 +116,25 @@ function openSigning(){for(const i of W.dc){const p=P(i);if(p)p.udfa=1}const me=
   const pool=recPool().filter(p=>p&&p.lv==='hs').sort((a,b)=>pub(b)-pub(a));
   for(const p of pool){if(pub(p)<57)continue;const b=inC&&W.board[p.i];if(p.cm==null||b&&b.of){const i=decide(p,1);if(i>=0&&i!==p.cm)commitTo(p,i,1)}}
   W.ph='signing';for(const p of pool){if(p.cm==null)continue;const t=T(p.cm),b=W.board[p.i],s=rstar(p),f=T(p.t),was=p.c;if(b&&b.of)(t===me&&inC?got:lost).push(p.i);else if(inC&&t===me)st.push(p.i);const x=pts[t.i]=pts[t.i]||{i:t.i,n:0,p:0,s:[0,0,0,0,0,0]};x.n++;x.s[s]++;x.p+=Math.pow(Math.max(0,pub(p)-58),1.55)/Math.max(1,x.n-14);
-    if(p.c)toCollegePos(p);p.from=f&&f.lv==='hs'?f.i:-1;leave(p);p.lv='col';p.yr=0;p.num=0;p.rec=0;join(p,t);p.sg=[W.y+1,t.i];if(b&&t===me&&b.of)p.nil=b.n||0;t.nsp=(t.nsp||0)+(p.nil||0);if(was){log(p,`Signed with ${t.n}`);W.sg.push(p.i)}}
+    if(p.c)toCollegePos(p);p.from=f&&f.lv==='hs'?f.i:-1;leave(p);p.lv='col';p.yr=0;p.num=0;p.rec=0;join(p,t);p.sg=[W.y+1,t.i];if(b&&t===me&&b.of){p.nil=b.n||0;if(b.pp&&b.pp!==p.pos)moveTo(p,b.pp)}t.nsp=(t.nsp||0)+(p.nil||0);if(was){log(p,`Signed with ${t.n}`);W.sg.push(p.i)}}
   const L=Object.values(pts).sort((a,b)=>b.p-a.p);W.cr={y:W.y+1,top:L.slice(0,10),me:inC?[L.findIndex(x=>x.i===me.i)+1,pts[me.i]]:null};W.sp=inC?sum(got.concat(W.u.role==='HC'?st:[]).map(i=>P(i).nil||0)):0;W.sr={got,lost,st};
   // everyone else graduates into real life
   for(const t of W.tm.filter(t=>t.lv==='hs'))for(const p of roster(t))if(p.yr===4){if(p.c){const l=pick(LIVES);log(p,cap(l));retire(p,l)}else{leave(p);delete W.pl[p.i]}}
   for(const i of W.recs)if(P(i)&&P(i).lv==='hs')delete W.pl[i];W.recs=[];W.board={};fillCol()}
 // squeezed out at a big school, he finds a smaller one that can use him
-function moveDown(p){if(!freeMove(p))return dropCol(p);const c=W.tm.filter(t=>t.lv==='col'&&t.i!==p.t&&t.i!==W.u.t&&t.pr<T(p.t).pr),l=[...Array(14)].map(()=>c.length&&pick(c)).filter(Boolean).map(t=>[t,roster(t).filter(q=>q.pos===p.pos&&!q.c).sort((a,b)=>a.pot+a.o-b.pot-b.o)[0]]).filter(x=>x[1]&&x[1].pot+x[1].o<p.pot+p.o-4).sort((a,b)=>b[0].pr-a[0].pr)[0];if(!l)return dropCol(p);const f=T(p.t);dropCol(l[1]);if(p.c)log(p,`Moved on from ${f.n} to ${l[0].n}`);if(p.yr>=4)p.xg=1;else p.xu=(p.xu||0)+1;join(p,l[0])}
+function moveDown(p){if(p.wo||!freeMove(p))return dropCol(p);const c=W.tm.filter(t=>t.lv==='col'&&t.i!==p.t&&t.i!==W.u.t&&t.pr<T(p.t).pr),l=[...Array(14)].map(()=>c.length&&pick(c)).filter(Boolean).map(t=>[t,roster(t).filter(q=>q.pos===p.pos&&!q.c).sort((a,b)=>a.pot+a.o-b.pot-b.o)[0]]).filter(x=>x[1]&&x[1].pot+x[1].o<p.pot+p.o-4).sort((a,b)=>b[0].pr-a[0].pr)[0];if(!l)return dropCol(p);const f=T(p.t);dropCol(l[1]);if(p.c)log(p,`Moved on from ${f.n} to ${l[0].n}`);if(p.yr>=4)p.xg=1;else p.xu=(p.xu||0)+1;join(p,l[0])}
 // everybody has enough players, and nobody has too many
-function fillCol(cut=1){for(const t of W.tm)if(t.lv==='col'){for(const pos of POS){let l=roster(t).filter(p=>p.pos===pos);for(let n=l.length;n<ROST.col[pos];n++){const p=mk('col',pos,1,61+(t.pr-60)*.12+nrm()*4,nearSt(t));p.yr=0;p.by++;p.nil=0;join(p,t)}
-      if(cut&&t.i!==W.u.t&&l.length>ROST.col[pos])l.sort((a,b)=>(a.pot+a.o+(a.c?20:0))-(b.pot+b.o+(b.c?20:0))).slice(0,l.length-ROST.col[pos]).forEach(moveDown)}
-    if(cut&&t.i===W.u.t&&t.r.length>MAXR){const l=roster(t).sort((a,b)=>(a.pot+a.o)-(b.pot+b.o)),out=[];for(const p of l){if(t.r.length<=MAXR)break;if(roster(t).filter(q=>q.pos===p.pos).length>ROST.col[p.pos]){out.push(nm(p));dropCol(p)}}if(out.length)news(`Over the ${MAXR}-man limit, so you let go of ${lst(out)}.`,{me:1})}}}
+function fillCol(cut=1){for(const t of W.tm)if(t.lv==='col'&&t.i!==W.u.t){const pl=planOf(t);for(const pos of POS){let l=roster(t).filter(p=>p.pos===pos);for(let n=l.length;n<pl[pos];n++){const p=mk('col',pos,1,61+(t.pr-60)*.12+nrm()*4,nearSt(t));p.yr=0;p.by++;p.nil=0;join(p,t)}
+      if(cut&&l.length>pl[pos])l.sort((a,b)=>(a.pot+a.o+(a.c?20:0)-(a.wo?60:0))-(b.pot+b.o+(b.c?20:0)-(b.wo?60:0))).slice(0,l.length-pl[pos]).forEach(moveDown)}}
+  fillMine(cut)}
+// your own roster: 85 men. Walk-ons cover whatever you did not fill, and make room when you sign somebody
+function dropWO(p){leave(p);if(p.s?.length||(p.b||0)>58){const l=pick(LIVES);log(p,cap(l));retire(p,l)}else delete W.pl[p.i]}
+function fillMine(cut,mid){const t=myT();if(t.lv!=='col')return;const pl=planOf(t),at=k=>roster(t).filter(p=>p.pos===k);
+  if(cut)for(const k of POS){const l=at(k),w=l.filter(p=>p.wo).sort((a,b)=>a.o+a.pot-b.o-b.pot);w.slice(0,Math.max(0,l.length-pl[k])).forEach(dropWO)}
+  if(cut&&t.r.length>MAXR){const out=[];for(let n=t.r.length-MAXR;n>0;n--){const l=roster(t),x=p=>(p.wo?-300:0)-(at(p.pos).length>pl[p.pos]?60:0)+(at(p.pos).length<=startN(t,p.pos)?900:0)+p.pot+p.o,p=l.sort((a,b)=>x(a)-x(b))[0];if(p.wo)dropWO(p);else{out.push(nm(p));dropCol(p)}}if(out.length)news(`Over the ${MAXR}-man limit, so you let go of ${lst(out)}.`,{me:1})}
+  for(let g=0;t.r.length<MAXR&&g<90;g++){const k=[...POS].sort((a,b)=>(pl[b]-at(b).length)/pl[b]-(pl[a]-at(a).length)/pl[a])[0];if(pl[k]<=at(k).length)break;const p=mk('col',k,mid?ri(1,4):1,56.5+(t.pr-60)*.1+nrm()*3.5,nearSt(t));if(!mid){p.yr=0;p.by++}p.nil=0;p.wo=1;join(p,t)}}
+// a walk-on who wins a job gets his scholarship
+function walkOns(){const t=myT();if(t.lv==='col')for(const p of roster(t))if(p.wo&&p.yr>1&&depth(t,p.pos).findIndex(q=>q.i===p.i)<startN(t,p.pos)){delete p.wo;log(p,'Earned a scholarship');bond(p,14);news(`${nm(p)} walked on, won a job and earned a scholarship.`,{me:1,p:p.i});mail(p,nm(p),'I called my parents from the parking lot, Coach. A scholarship. I could not even talk.')}}
 
 // ---- the portal. One free move as an undergraduate, one more as a graduate, and a free move any time the head coach leaves ----
 const freeMove=p=>T(p.t)?.nc===W.y||(p.yr>=4?!p.xg:!p.xu);
@@ -140,14 +153,14 @@ function keepRisk(p){const t=myT(),o=whyGo(p,t),v=worth(p),r=v<20?1:(W.kp[p.i]||
 function payAll(){const l=roster(myT()).filter(p=>p.yr>=1).map(p=>[p,worth(p),myNeed(p)]);for(const [p] of l)W.kp[p.i]=0;const L=Math.max(0,keepLeft()),N=sum(l.map(x=>x[2]))||1,k=Math.min(1,L/N),e=k<1?0:cl((L-N)/(sum(l.map(x=>x[1]-x[2]))||1),0,1);for(const [p,v,n] of l)W.kp[p.i]=Math.floor((n*k+(v-n)*e)/5)*5}
 function doMove(p,t){const f=T(p.t),free=freeMove(p),c=f.nc===W.y;if(p.yr>=4)p.xg=1;else if(!c)p.xu=(p.xu||0)+1;if(!free)p.so=W.y+1;const b=W.po[p.i],x=rctx().by[t.i],me=t.i===W.u.t,n=me&&b?b.n||0:Math.max(0,bidOf(p,x));join(p,t);p.nil=n;x.left-=n;t.nsp=(t.nsp||0)+n;p.num=p.num||0;if(p.c)log(p,`Transferred from ${f.n} to ${t.n}${p.yr>=4?' as a graduate':''}`);if(me){if(b||W.u.role==='HC')W.sp+=n;bond(p,6)}rctx().by[t.i].op[p.pos]--;delete p.px}
 // one stretch of the January window. The last one settles everybody
-function portalRound(){const t=myT(),me=t.i;if(W.mr===0){if(t.lv==='col')for(const p of roster(t)){if(p.yr<1){continue}if(R()<keepRisk(p)){const o=whyGo(p,t);if((W.kp[p.i]||0)<myNeed(p)*.8&&worth(p)>=50)o.nil+=.4;p.px=Object.keys(o).sort((a,b)=>o[b]-o[a])[0];W.prt.push(p.i);W.mres.push([p.i,'out']);news(`${nm(p)} enters the transfer portal.`,{p:p.i,me:1})}else p.nil=W.kp[p.i]}W.mr=1;RC=null;return}
+function portalRound(){const t=myT(),me=t.i;if(W.mr===0){if(t.lv==='col')for(const p of roster(t)){if(p.yr<1||p.wo)continue;if(R()<keepRisk(p)){const o=whyGo(p,t);if((W.kp[p.i]||0)<myNeed(p)*.8&&worth(p)>=50)o.nil+=.4;p.px=Object.keys(o).sort((a,b)=>o[b]-o[a])[0];W.prt.push(p.i);W.mres.push([p.i,'out']);news(`${nm(p)} enters the transfer portal.`,{p:p.i,me:1})}else p.nil=W.kp[p.i]}W.mr=1;RC=null;return}
   RC=null;const last_=W.mr>=3;for(const p of W.prt.map(P).filter(Boolean).sort((a,b)=>colQ(b)-colQ(a))){const b=W.po[p.i];if(!last_&&R()>.38+(W.mr-1)*.12)continue;const f=p.t,i=decide(p);if(i<0){if(!last_)continue;W.prt=W.prt.filter(x=>x!==p.i);delete p.px;if(f===me){p.nil=Math.min(payOf(p),Math.max(0,rndK(keepLeft())));W.mres.push([p.i,'back'])}continue}
     W.prt=W.prt.filter(x=>x!==p.i);const own=f===me;doMove(p,T(i));if(own)W.mres.push([p.i,'gone',i]);else if(b)W.mres.push([p.i,i===me?'yes':'no',i])}
   W.mr++;if(last_)W.prt=[]}
 function closePortal(){while(W.mr<=3)portalRound();fillCol();W.po={};W.kp={};W.sp=0;RC=null}
-const sitOuts=()=>{for(const t of W.tm)if(t.lv==='col')for(const p of roster(t))if(p.so){if(p.so===W.y){p.inj=23;p.sus=1;p.it='sitting out after a second transfer'}delete p.so}};
+const sitOuts=()=>{walkOns();for(const t of W.tm)if(t.lv==='col')for(const p of roster(t))if(p.so){if(p.so===W.y){p.inj=23;p.sus=1;p.it='sitting out after a second transfer'}delete p.so}};
 // one update let your high school or pro players slip into the college portal. Bring them home
 function fixStray(){if(W.fs)return;W.fs=1;for(const t of W.tm)if(t.lv==='col')for(const p of roster(t)){const j=p.j||[],k=j.findIndex(x=>/^Transferred from /.test(x[3]));if(k<0)continue;const m=/^Transferred from (.+) to /.exec(j[k][3]),nmd=W.tm.filter(x=>x.n===m[1]),lv=k?j[k-1][2]:p.s?.length?p.s[p.s.length-1].lv:nmd.some(x=>x.lv==='col')?'col':nmd[0]?.lv;if(!lv||lv==='col')continue;const f=nmd.find(x=>x.lv===lv);if(!f)continue;
   delete p.xu;delete p.xg;delete p.so;delete p.nil;if(/second transfer/.test(p.it||'')){delete p.inj;delete p.sus;delete p.it}if(lv==='hs'&&p.yr>4){p.yr-=4;continue}p.j=j.filter((x,i)=>i<k||!/^Transferred from /.test(x[3]));join(p,f);if(lv==='pro')p.ct=p.ct||2}}
 // careers saved before this: kids come from everywhere, and the old board carries over
-function fixRec(){fixStray();if(W.rv)return;W.rv=1;for(const i of W.recs){const p=P(i);if(p&&!p.c&&!W.board[i]){p.st=stPick();delete p.town}}for(const t of W.tm)if(t.lv==='col')for(const p of roster(t))if(!p.st&&!p.town)p.st=nearSt(t);for(const i in W.board){const b=W.board[i];b.of=1;b.n=0;b.h=(b.h||0)*3}if(W.ph==='market'){const l=myT().lv;W.po={};W.kp={};W.mr=l==='col'?1:4;W.sp=0;W.mres=l==='col'?[]:W.mres;for(const i of W.prt||[])if(P(i))P(i).px='play';if(l==='col')W.prt=(W.prt||[]).filter(i=>!mine(P(i)))}}
+function fixRec(){fixStray();if(!W.r85){W.r85=1;if(myT().lv==='col'&&!['signing','market'].includes(W.ph))fillMine(0,1)}if(W.rv)return;W.rv=1;for(const i of W.recs){const p=P(i);if(p&&!p.c&&!W.board[i]){p.st=stPick();delete p.town}}for(const t of W.tm)if(t.lv==='col')for(const p of roster(t))if(!p.st&&!p.town)p.st=nearSt(t);for(const i in W.board){const b=W.board[i];b.of=1;b.n=0;b.h=(b.h||0)*3}if(W.ph==='market'){const l=myT().lv;W.po={};W.kp={};W.mr=l==='col'?1:4;W.sp=0;W.mres=l==='col'?[]:W.mres;for(const i of W.prt||[])if(P(i))P(i).px='play';if(l==='col')W.prt=(W.prt||[]).filter(i=>!mine(P(i)))}}

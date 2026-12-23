@@ -62,7 +62,7 @@ function addColleges(){if(W.cv===2)return;W.cv=2;const old=W.tm.filter(t=>t.lv==
   for(const cf in COLS)COLS[cf].split(';').forEach(s=>{const x=s.split('|'),t=at[x[0]];if(t){t.conf=cf;return}stock(addTeam('col',x[0],x[1],'#'+x[2],'#'+x[3],+x[4],cf,x[5]),W.state)});
   news('Every top-division college is now in the game, in its real conference.',{})}
 function newWorld(o){
-  W={v:1,cv:2,rv:1,fs:1,y:2026,w:1,ph:'season',nid:1,pl:{},tm:[],news:[],mail:[],u:null,hof:[],champs:[],ev:null,flags:{},state:o.state,sched:{},res:{},later:[],board:{},recs:[]};
+  W={v:1,cv:2,rv:1,fs:1,r85:1,y:2026,w:1,ph:'season',nid:1,pl:{},tm:[],news:[],mail:[],u:null,hof:[],champs:[],ev:null,flags:{},state:o.state,sched:{},res:{},later:[],board:{},recs:[]};
   const add=addTeam;
   const nk=shuf([...HSNICK]),hl=STATES[o.state].split(',');hl.forEach((n,i)=>{const k=REALHS[n]?.k,j=nk.indexOf(k);if(j>=0)[nk[i],nk[j]]=[nk[j],nk[i]]});hl.forEach((n,i)=>{const c=hsCol(n,i);add('hs',n,nk[i%nk.length],c[0],c[1],hsPr(n),['North','South','East','West'][i%4]+' District',o.state)});
   for(const cf in COLS)COLS[cf].split(';').forEach(s=>{const x=s.split('|');add('col',x[0],x[1],'#'+x[2],'#'+x[3],+x[4],cf,x[5])});
@@ -380,7 +380,7 @@ function takeJob(o){const u=W.u,old=myT(),t=T(o.t);const fol=roster(old).filter(
   if(t.lv==='col'){for(const i in W.board){const b=W.board[i],p=P(i);b.i*=.75;b.of=0;b.n=0;b.h=0;delete b.vs;if(p?.cm===old.i)delete p.cm}for(const p of recPool())if(p?.c&&(p.b||0)>52)delete p.cm}else W.board={};W.sp=0;
   if(old.lv==='col'&&t.lv==='col'){for(const p of fol.filter(back1).slice(0,5)){swapIn(p,t);log(p,`Transferred to ${t.n} to keep playing for Coach ${last(u.n)}`);mail(p,nm(p),`If you're going to ${t.n}, so am I. Already put my name in the portal.`)}}
   else for(const p of fol.slice(0,2))mail(p,nm(p),`Heard the news. ${memo(p)}Proud of you, Coach. ${p.lv==='hs'&&p.yr===3?'Save me a scholarship.':'Don\'t forget us.'}`);
-  u.gp.feat=0;u.gp.star=0;W.offers=[];W.apps=[];W.moved=1}
+  u.gp.feat=0;u.gp.star=0;W.offers=[];W.apps=[];W.moved=1;fillMine(1,1)}
 const last=n=>n.split(' ').slice(-1)[0], roleName=r=>({HC:'head coach',OC:'offensive coordinator',DC:'defensive coordinator'})[r];
 function swapIn(p,t){const w=roster(t).filter(x=>x.pos===p.pos).sort((a,b)=>a.o-b.o)[0],f=T(p.t);if(w&&f){join(w,f);}join(p,t)}
 
