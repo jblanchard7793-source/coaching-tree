@@ -126,7 +126,7 @@ function pose(m,dt,st){const q=m.q,bo=m.bo,k14=1-Math.exp(-dt*15);if(st!==m.ls){
   // which way is he actually moving against the way he faces: forward, backpedal or shuffle
   let vx=(m.x-m.lx)/Math.max(dt,.001),vz=(m.z-m.lz)/Math.max(dt,.001);const jump=Math.hypot(vx,vz)>16;if(jump)vx=vz=0;m.lx=m.x;m.lz=m.z;m.vx=(m.vx||0)+(vx-(m.vx||0))*Math.min(1,dt*10);m.vz=(m.vz||0)+(vz-(m.vz||0))*Math.min(1,dt*10);
   const f=m.g.rotation.y,fw=m.vx*Math.sin(f)+m.vz*Math.cos(f),sd=m.vx*Math.cos(f)-m.vz*Math.sin(f),sp=Math.max(m.v<.4?0:m.v,Math.min(9,Math.hypot(fw,sd))),back=fw<-.6?1:0,shuf=cl(Math.abs(sd)/(sp+.4)*1.2-.35,0,1)*(sp>.6?1:0),v=sp,run=cl(v/8.2,0,1),qn=cl(v/2.2,0,1)*(.35+.65*run);
-  m.ph+=dt*(back?-1:1)*(v>.35?6.28*v/(1.05+.36*v):0);const ph=m.ph,S=Math.sin(ph),C=Math.cos(ph);
+  m.ph+=dt*(back?-1:1)*(v>.35?6.28319*v/(Moves.stride(v/m.b.scale.y*(back?.46:1))*m.b.scale.y):0);const ph=m.ph,S=Math.sin(ph),C=Math.cos(ph);
   const T={lean:.04+run*.27-(back?.12:0),tw:0,rl:0,thR:0,thL:0,knR:.1,knL:.1,ftR:0,ftL:0,abR:.04,abL:.04,aR:0,aL:0,aRz:.16,aLz:.16,aRy:0,aLy:0,eR:.3,eL:.3,eRz:0,eLz:0,hd:0,hy:0,fl:0};
   // leg swing: knee drives up in front, heel folds under, foot reaches and pushes off
   const leg=(p)=>{const s=Math.sin(p),c=Math.cos(p);return [-(.22*run+.05)*qn*1.2-(.32+.62*run)*qn*s,.12+.12*qn+(.45+1.35*run)*qn*Math.pow(Math.max(0,Math.cos(p+.55)),1.25)+.16*qn*Math.max(0,-c),-.12*qn*s+.5*qn*run*Math.max(0,-s)*Math.max(0,-c+.6)]};
@@ -158,12 +158,14 @@ function pose(m,dt,st){const q=m.q,bo=m.bo,k14=1-Math.exp(-dt*15);if(st!==m.ls){
   const sl=st==='throw'&&T.aRz>1.1?0:T.lean*.9;g(AR,T.aR-sl,T.aRy,-T.aRz);g(AL,T.aL-sl,T.aLy,T.aLz);g(ER,-T.eR,0,-T.eRz);g(EL,-T.eL,0,T.eLz);g(WR,0,0,0);g(WL,0,0,0);
   // stand on the ground: drop the hips until the lower foot touches
   const hr=q[HIP*3],reach=(a,b)=>{const t=hr+q[a*3],s=t+q[b*3],p=s+q[(b+1)*3];return (LEG1*Math.cos(t)+LEG2*Math.cos(s))*Math.cos(q[a*3+2])+.15*Math.max(0,Math.sin(p))+.05*Math.max(0,-Math.sin(p))};
-  const y=.98-(LEG1+LEG2)+Math.max(reach(TR,KR),reach(TL,KL))-.86+.86+T.fl;m.hy=(m.hy??.98)+((y)-(m.hy??.98))*Math.min(1,dt*22);bo[0].position.y=m.hy;
+  const y=.98-(LEG1+LEG2)+Math.max(reach(TR,KR),reach(TL,KL))-.86+.86+T.fl;m.hy=(m.hy??.98)+((y)-(m.hy??.98))*Math.min(1,dt*22);if(!falling){const f0=m.g.rotation.y,a_=Math.hypot(m.vx,m.vz),ac=(a_-(m.pv??a_))/Math.max(dt,.001);m.pv=a_;m.ac=(m.ac||0)+(cl(ac,-20,20)-(m.ac||0))*Math.min(1,dt*7);if(a_>2){const hd=Math.atan2(m.vx,m.vz);let d=hd-(m.ph0??hd);while(d>Math.PI)d-=6.28319;while(d<-Math.PI)d+=6.28319;m.ph0=hd;m.hv=(m.hv||0)+(cl(d/Math.max(dt,.001),-14,14)-(m.hv||0))*Math.min(1,dt*9)}else{m.hv=0;m.ph0=undefined}
+    if(Moves.lay(m,st,dt,{fw,sd,v,shuf,acc:m.ac,rl:T.rl}))m.hy=Moves.foot(m)+m.fl_}
+  bo[0].position.y=m.hy;
   const b=m.b;if(falling){if(!m.f0){m.f0=1;m.sx0=m.vx||0;m.sz0=m.vz||0;m.ox=m.oz=0;m.fr=((m.style||0)-1)*.45}m.fall=Math.min(1,m.fall+dt*2.9);const u=m.fall,e=u<.72?Math.pow(u/.72,1.9):1-.05*Math.sin((u-.72)/.28*Math.PI);b.rotation.x=e*1.5*(m.fd||1);b.rotation.z=m.fr*e*.5;b.position.y=.15*e;const s=Math.exp(-dt*5);m.ox+=m.sx0*dt*.55;m.oz+=m.sz0*dt*.55;m.sx0*=s;m.sz0*=s;m.sh.scale.set(1.3,1+e*.9,1);b.position.z=-.55*e*(m.fd||1)}
   else{m.f0=0;m.ox=m.oz=0;b.rotation.x=b.rotation.z=0;b.position.y=b.position.z=0;m.sh.scale.set(1,1,1)}
-  m.g.position.set(m.x+(m.ox||0),0,m.z+(m.oz||0));let d=m.h-m.g.rotation.y;while(d>Math.PI)d-=6.28319;while(d<-Math.PI)d+=6.28319;const dr=d*Math.min(1,dt*10);m.g.rotation.y+=dr;m.tn=(m.tn||0)+(dr/Math.max(dt,.001)-(m.tn||0))*Math.min(1,dt*6)}
+  m.g.position.set(m.x+(m.ox||0),0,m.z+(m.oz||0));let d=m.h-m.g.rotation.y;while(d>Math.PI)d-=6.28319;while(d<-Math.PI)d+=6.28319;const dr=d*Math.min(1,dt*10);m.g.rotation.y+=dr;m.tn=(m.tn||0)+(dr/Math.max(dt,.001)-(m.tn||0))*Math.min(1,dt*6);if(!falling&&!m.rag&&!jump&&st!=='line')Moves.plant(m,dt);else m.ft=null}
 // a fresh play: no blending from wherever he stood last time
-function reset(m){m.lx=m.x;m.lz=m.z;m.vx=m.vz=0;m.f0=0;m.sa=0;m.dv0=0;m.tn=0}
+function reset(m){m.lx=m.x;m.lz=m.z;m.vx=m.vz=0;m.f0=0;m.sa=0;m.dv0=0;m.tn=0;m.os=null;m.cd=0;m.sv=0;m.ac=0;m.pv=0;m.hv=0;m.ph0=undefined;m.mw=null;m.ft=null;m.thr=0}
 function ballGeo(){const pt=[];for(let i=0;i<=22;i++){const u=i/22*2-1;pt.push(new THREE.Vector2(.096*Math.pow(1-u*u,.62)+.0001,u*.157))}const g=new THREE.LatheGeometry(pt,20);return g}
 function ballTex(){const v=document.createElement('canvas');v.width=256;v.height=256;const x=v.getContext('2d');x.fillStyle='#6e3216';x.fillRect(0,0,256,256);for(let i=0;i<3800;i++){x.fillStyle=Math.random()<.5?'rgba(40,14,4,.3)':'rgba(190,110,60,.2)';x.fillRect(Math.random()*256,Math.random()*256,2,2)}x.fillStyle='#efeae4';x.fillRect(0,46,256,13);x.fillRect(0,197,256,13);x.fillRect(125,88,5,80);for(let i=0;i<8;i++)x.fillRect(114,91+i*10,27,4);const t=new THREE.CanvasTexture(v);t.encoding=THREE.sRGBEncoding;return t}
 

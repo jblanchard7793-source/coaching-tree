@@ -36,7 +36,7 @@ function chase(m,car,E,tl,dir,open,dt,lo=-1e3){const near=cl(1-(tl-.1)/.5,0,1),t
   m.run=1;if(ds>.01){const q=Math.min(need*dt,ds);m.x+=dx/ds*q;m.z+=dz/ds*q}m.v+=(need-m.v)*Math.min(1,dt*10);if(ds>.2)m.h=Math.atan2(dx,dz);m.st=tl<.3?'wrap':m.v<1.2?'ready':''}
 // everybody else on defense once a play breaks open: take an angle, get blocked, or dive and miss
 function hunt(c,m,car,left,dt){const {dir}=c,g=Math.hypot(m.x-car.x,m.z-car.z),ahead=(m.x-car.x)*dir;const b=m.wb&&!m.wb.fall&&Math.hypot(m.x-m.wb.x,m.z-m.wb.z)<1.35;
-  if(!b&&g<1.7&&left>.45&&!m.dv){if(!m.off&&!m.dv&&(m.dv=1)&&R()<.5&&(c.dv=(c.dv||0)+1)<3){m.h=Math.atan2(car.x-m.x,car.z-m.z);m.fall=.01;m.fd=1;m.dv0=1;car.sa=.55;return}m.v*=.8;return}
+  if(!b&&g<1.7&&left>.45&&!m.dv){if(!m.off&&!m.dv&&(m.dv=1)&&R()<.5&&(c.dv=(c.dv||0)+1)<3){m.h=Math.atan2(car.x-m.x,car.z-m.z);m.fall=.01;m.fd=1;m.dv0=1;evade(car,m);return}m.v*=.8;return}
   if(ahead>1){const [px,pz]=along(c.path,Math.min(c.T,c.t+g/12)),[x,z]=c.W(px,pz);go(m,x,z,b?1.6:m.dv&&g<4?2.8:6.2,dt)}else go(m,car.x-dir*(2+Math.abs(m.z0)%2.5),car.z+((m.z0*13)%5-2)*.7,b?1.6:Math.min(7.2,m.spd),dt);m.st=b?'block':''}
 // ---- contact: both men become weighted bodies and the hit plays out from their size, speed and angle ----
 const wt=m=>m.p?.wt||200,leadOf=(car,tk,open)=>cl(.17+(wt(car)-wt(tk))/650+(open?.06:0)+rnd(-.05,.07),.07,.4);
@@ -50,6 +50,9 @@ function tackle(c,car,tk,E,dir,o={}){const sp=Math.max(2.2,Math.min(9.5,car.v)),
 // the rest of the defense piles on if they are close, and a missed tackle is a real dive
 function contact(c,D){if(!c.pile||c.t-c.pt>.65||(c.gang||0)>1)return;const q=Phys.pel(c.pile);for(const m of D){if(m.fall||m.rag||m.v<2.4||m.eng&&Math.hypot(m.eng.x-m.x,m.eng.z-m.z)<1.2)continue;const dx=q[0]-m.x,dz=q[2]-m.z,g=Math.hypot(dx,dz);if(g>1.35||g<.3)continue;c.gang=(c.gang||0)+1;m.h=Math.atan2(dx,dz);const b=Phys.add(m,dx/g*Math.min(7,m.v),dz/g*Math.min(7,m.v),{role:'tk',fade:.3,up:.7,lean:1.6});b.pile=b.free=1;b.drv=[dx/g*6,dz/g*6];Phys.grab(b,c.pile,g<1?[13,0]:[0,1],.8);if(c.gang>1)return}}
 function pancake(c){const k=c.pk;if(!k||c.t<k.t)return;c.pk=null;const {b,e}=k;if(b.rag||e.rag||e.fall||b.eng!==e||Math.hypot(b.x-e.x,b.z-e.z)>1.5||c.down)return;const dx=e.x-b.x,dz=e.z-b.z,g=Math.hypot(dx,dz)||1,q=cl(2.4+(wt(b)-wt(e))/45,2.2,4.6);Phys.add(e,dx/g*q,dz/g*q,{role:'push',fade:.12,legs:.3,up:.35,vy:.6,lean:-4.5});b.eng=null}
+// a defender comes at him and misses: he stiff-arms, jukes, spins off it or goes over the top
+function evade(car,q){if(car.v<3.2||car.os&&car.os.p||car.rag){car.sa=.55;return}const f=car.h,side=(q.x-car.x)*Math.cos(f)-(q.z-car.z)*Math.sin(f),ahead=(q.x-car.x)*Math.sin(f)+(q.z-car.z)*Math.cos(f),big=wt(car)>228,u=R(),S=side>0?'R':'L';
+  if(ahead>.9&&Math.abs(side)<.45&&!big&&u<.3)Moves.play(car,'jump',0,1);else if(!big&&u<.5)Moves.play(car,(u<.4?'spin':'spinB')+S,.02,1.05);else if(u<(big?.25:.78))Moves.play(car,'juke'+S,.1,1.05);else car.sa=.55}
 function bodies(dt){for(const m of men)if(m.fall&&!m.rag&&m.g.visible){const f=m.h,q=m.dv0?Math.max(5,m.v)+1:Math.max(1.2,m.v);const b=Phys.add(m,Math.sin(f)*q,Math.cos(f)*q,{role:'dive',str:m.dv0?.9:.6,fade:m.dv0?.35:.12,up:m.dv0?.15:.3,legs:.4,vy:m.dv0?1.9:.3,lean:m.dv0?2.4:1});b.slide=1}
   Phys.step(dt);for(const b of Phys.bodies){const m=b.m,q=Phys.pel(b);if(b.thud){b.thud=0;const v=Math.hypot(b.v[0],b.v[2]);puff(q[0],.08,q[2],6+Math.round(v*1.5),DIRT,2.2,2.6,.6,b.v[0]*.3,b.v[2]*.3);if(b.pile)shake=Math.max(shake,.07)}if(m!==cur.keep){m.x=q[0];m.z=q[2]}}}
 function setUp(ev,G){Phys.clear();const s=ev.off,O=G.T[s],D=G.T[1-s],dir=s===0?1:-1,los=dir*(ev.yl-50),hz=cl((Math.sin(ev.yl*7.3+ev.c)*4),-3,3);
@@ -108,7 +111,7 @@ function runRet(c,r,t,dt){const {ev,dir}=c,m=r.car;if(!r.on)startRet(c,r);const 
   if(!c.down){follow(m,r.path,Math.min(u,r.dur),c,dt);m.st=r.tb?'ready':'carry';if(end){if(r.tk){c.down=1;c.keep=null}else if(ev.td){m.v*=.9;m.st='cele';m.h=.6}else m.v=0}}
   for(const q of r.cov){if(q.fall)continue;if(q===r.tk){if(!end)chase(q,m,r.hit||r.end,Math.max(dt,r.hitT-u),-dir,1,dt,m.x+dir*200);continue}
     if(end){q.v*=.85;q.st=ev.td?'stand':'ready';continue}
-    const g=far(q,m),b=q.by&&!q.by.fall&&far(q,q.by)<1.25;if(!b&&g<1.5){if(r.dive<4){r.dive++;q.h=Math.atan2(m.x-q.x,m.z-q.z);q.fall=.01;q.fd=1;q.dv0=1;m.sa=.55;continue}} // he dives and misses
+    const g=far(q,m),b=q.by&&!q.by.fall&&far(q,q.by)<1.25;if(!b&&g<1.5){if(r.dive<4){r.dive++;q.h=Math.atan2(m.x-q.x,m.z-q.z);q.fall=.01;q.fd=1;q.dv0=1;evade(m,q);continue}} // he dives and misses
     const past=(q.x-m.x)*dir>1;go(q,m.x-dir*(past?0:2.2),m.z+((q.z0*7)%3-1.5)*.6,b?2:past?6.6:7,dt);q.st=b?'block':''}
   for(const b of r.run){if(b===m||b.fall)continue;if(end){if(ev.td){go(b,m.x+dir*(1.3+(b.z0*b.z0)%2),m.z+Math.sign(b.z0||1)*(1+Math.abs(b.z0*7%1.5)),7,dt);b.st=far(b,m)<3.2?'cele':''}else{b.v*=.85;b.st='ready'}continue}
     const k=r.pair.get(b);if(!k||k.fall){go(b,m.x-dir*4,m.z+((b.z0*5)%4-2),6.6,dt);b.st='';continue}const g=far(b,k);go(b,k.x+(m.x-k.x)*.12,k.z+(m.z-k.z)*.12,g<1.4?3:7.2,dt);b.st=g<1.4?'block':'';if(g<1.4)b.h=Math.atan2(k.x-b.x,k.z-b.z)}
