@@ -12,8 +12,8 @@ const mine=p=>p.t===W.u.t, sideOf=p=>OFFP.includes(p.pos)?'off':DEFP.includes(p.
 const runs=side=>W.u.role==='HC'||(W.u.role==='OC'&&side==='off')||(W.u.role==='DC'&&side==='def');
 const letter=x=>x>=88?'pro star':x>=80?'pro':x>=74?'college star':x>=67?'college':x>=60?'small college':'high school';
 const stars=p=>p.pot>=88?5:p.pot>=80?4:p.pot>=71?3:p.pot>=63?2:1;
-const seen=p=>Math.round(p.c?p.pot:p.pot+(hash(p.i,9)-.5)*12);   // what you think his ceiling is; honest once you've coached him
-const YR=['','Freshman','Sophomore','Junior','Senior'];
+const seen=p=>Math.round(p.c||p.sct?p.pot:p.pot+(hash(p.i,9)-.5)*12);   // what you think his ceiling is; honest once you've coached him
+const YR=['','Freshman','Sophomore','Junior','Senior','Fifth-year senior'];
 const classOf=p=>p.pw?(p.yr===0?'8th grade':'7th grade'):p.lv==='pro'?(p.yr<=1?'Rookie':'Year '+p.yr):YR[p.yr]||'Senior';
 const age=p=>W.y-p.by;
 const news=(x,o={})=>{W.news.unshift({y:W.y,w:W.w,x,...o});if(W.news.length>120)W.news.length=120};
@@ -45,16 +45,16 @@ function setNum(p,t){const used=new Set(t.r.map(i=>P(i).num)), n=NUMS[p.pos];if(
 function join(p,t){leave(p);setNum(p,t);t.r.push(p.i);if(p.t!==t.i)delete p.p2;p.t=t.i;p.lv=t.lv;delete p.fr;delete p.pw;if(t.i===W.u?.t&&!p.c)meet(p)}
 function leave(p){const t=T(p.t);if(t){t.r=t.r.filter(i=>i!==p.i);if(t.fr)t.fr=t.fr.filter(i=>i!==p.i);if(t.dc)for(const k in t.dc)t.dc[k]=t.dc[k].filter(i=>i!==p.i)}p.t=-1}
 function meet(p){p.c=W.y;p.b=p.b||cl(34+nrm()*7+W.u.sk.culture*2,15,65);if(!p.town)p.town=homeTown(p)}
-const homeTown=p=>p.town||(p.st&&STATES[p.st]?STATES[p.st].split(',')[Math.floor(hash(p.i,7)*32)]+', '+ABBR[p.st]:pick(Object.keys(STATES).flatMap(s=>STATES[s].split(',').slice(0,8).map(x=>x+', '+ABBR[s]))));
+const homeTown=p=>{if(p.town)return p.town;const s=ABBR[p.st]?p.st:ST_ALL[Math.floor(hash(p.i,6)*ST_ALL.length)],l=townsOf(s);return l[Math.floor(hash(p.i,7)*l.length)]+', '+ABBR[s]};
 const coach=(r)=>({n:pick(FIRST)+' '+pick(LAST),r:Math.round(cl(r,15,95)),a:ri(33,60),y:ri(0,5),s:ri(0,1e6)});
 
 // ---------- World creation ----------
 function addTeam(lv,n,k,c,d,pr,conf,st){const t={i:W.tm.length,lv,n,k,c,d,pr,conf,st,r:[],w:0,l:0,pf:0,pa:0,cw:0,cl:0,elo:1500+(pr-55)*7,hc:coach(pr*.7+15+nrm()*8),oc:coach(pr*.6+15+nrm()*9),dc_:coach(pr*.6+15+nrm()*9),of:ri(0,OFFS.length-2),df:ri(0,DEFS.length-1),fo:70,fd:70,hist:[]};
     if(lv==='pro')t.of=pick([2,3,4,4,9,3,2]);if(lv==='pro')t.df=ri(0,DEFS.length-2);if(lv==='hs')t.of=ri(0,OFFS.length-1);if(t.n==='Navy'||t.n==='Army')t.of=7;W.tm.push(t);return t}
 function stock(t,state){for(const pos in ROST[t.lv])for(let k=0;k<ROST[t.lv][pos];k++){
-    const yr=t.lv==='pro'?1+Math.floor(R()*R()*11):ri(1,4);
+    const yr=t.lv==='pro'?1+Math.floor(R()*R()*11):ri(1,t.lv==='col'?5:4);
     const pot=t.lv==='hs'?56.5+(t.pr-50)*.12+nrm()*11:t.lv==='col'?70.5+(t.pr-62)*.2+nrm()*5.5:(k<Math.ceil(ROST.pro[pos]*.55)?83:76)+nrm()*4.5;
-    const p=mk(t.lv,pos,yr,pot,t.lv==='hs'?state:'');join(p,t);
+    const p=mk(t.lv,pos,yr,pot,t.lv==='hs'?state:t.lv==='col'?nearSt(t):'');join(p,t);
     if(t.lv==='hs')p.town=t.n+', '+ABBR[state];
     if(t.lv==='pro'){p.ct=ri(1,4);if(p.yr>9)p.pot-=0}}}
 // careers saved before every college was in: rename conferences and add the missing schools between seasons
@@ -62,7 +62,7 @@ function addColleges(){if(W.cv===2)return;W.cv=2;const old=W.tm.filter(t=>t.lv==
   for(const cf in COLS)COLS[cf].split(';').forEach(s=>{const x=s.split('|'),t=at[x[0]];if(t){t.conf=cf;return}stock(addTeam('col',x[0],x[1],'#'+x[2],'#'+x[3],+x[4],cf,x[5]),W.state)});
   news('Every top-division college is now in the game, in its real conference.',{})}
 function newWorld(o){
-  W={v:1,cv:2,y:2026,w:1,ph:'season',nid:1,pl:{},tm:[],news:[],mail:[],u:null,hof:[],champs:[],ev:null,flags:{},state:o.state,sched:{},res:{},later:[],board:{},recs:[]};
+  W={v:1,cv:2,rv:1,y:2026,w:1,ph:'season',nid:1,pl:{},tm:[],news:[],mail:[],u:null,hof:[],champs:[],ev:null,flags:{},state:o.state,sched:{},res:{},later:[],board:{},recs:[]};
   const add=addTeam;
   const nk=shuf([...HSNICK]),hl=STATES[o.state].split(',');hl.forEach((n,i)=>{const k=REALHS[n]?.k,j=nk.indexOf(k);if(j>=0)[nk[i],nk[j]]=[nk[j],nk[i]]});hl.forEach((n,i)=>{const c=hsCol(n,i);add('hs',n,nk[i%nk.length],c[0],c[1],hsPr(n),['North','South','East','West'][i%4]+' District',o.state)});
   for(const cf in COLS)COLS[cf].split(';').forEach(s=>{const x=s.split('|');add('col',x[0],x[1],'#'+x[2],'#'+x[3],+x[4],cf,x[5])});
@@ -73,9 +73,9 @@ function newWorld(o){
   roster(myT()).forEach(p=>{p.c=0;meet(p)});
   myT().fo=myT().fd=45;setupProgram(myT());
   makeNational();startSeason(true)}
-const makeNational=()=>{W.recs=[];const cnt={QB:.05,RB:.08,WR:.13,TE:.06,OL:.18,DL:.17,LB:.12,CB:.11,S:.08,K:.02};const st=Object.keys(STATES);
-  for(const pos of POS)for(let k=0;k<Math.round(1000*cnt[pos]);k++){const p=mk('hs',pos,4,70.5+nrm()*7.2,pick(st));p.t=-2;p.rec=1;W.recs.push(p.i)}
-  for(const pos of POS)for(let k=0;k<Math.round(500*cnt[pos]);k++){const p=mk('hs',pos,4,63+nrm()*4,pick(st));p.t=-2;p.rec=1;W.recs.push(p.i)}};
+const makeNational=()=>{W.recs=[];const cnt={QB:.05,RB:.08,WR:.13,TE:.06,OL:.18,DL:.17,LB:.12,CB:.11,S:.08,K:.02};
+  for(const pos of POS)for(let k=0;k<Math.round(1000*cnt[pos]);k++){const p=mk('hs',pos,4,70.5+nrm()*7.2,stPick());p.t=-2;p.rec=1;W.recs.push(p.i)}
+  for(const pos of POS)for(let k=0;k<Math.round(500*cnt[pos]);k++){const p=mk('hs',pos,4,63+nrm()*4,stPick());p.t=-2;p.rec=1;W.recs.push(p.i)}};
 
 // ---------- Schedules ----------
 const rr=(a)=>{a=[...a];if(a.length%2)return rr([...a,-1]).map(g=>g.filter(([x,y])=>x>=0&&y>=0));const n=a.length,o=[];for(let r=0;r<n-1;r++){const g=[];for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];g.push((r+i)%2?[x,y]:[y,x])}o.push(g);a.splice(1,0,a.pop())}return o};
@@ -342,10 +342,7 @@ const lifeSelf=x=>({'just bought':'I just bought my first house.','got married':
 
 // ---------- Recruiting (college jobs) ----------
 const recPool=()=>[...W.recs.map(P),...W.tm.filter(t=>t.lv==='hs').flatMap(t=>roster(t).filter(p=>p.yr===4))];
-const hours=()=>W.u.role==='HC'?10:7;
-const pull=(p,t)=>t.pr*.5+(p.st&&ABBR[p.st]===t.st?9:0)+(hash(p.i,t.i+20)-.5)*26;
-const chance=(p,t=myT())=>{const b=W.board[p.i]||{i:0};const v=pull(p,t)+b.i+(p.c?(p.b-35)*.55:0)+W.u.sk.recruit*1.6,bar=24+(p.pot-60)*.95;return cl(Math.round(50+(v-bar)*2.4),2,97)};
-function recruitWeek(){if(myT().lv!=='col')return;for(const i in W.board){const b=W.board[i];if(b.h>0)b.i+=b.h*(.9+W.u.sk.recruit*.13)*(1/(1+b.i/30))}}
+// how recruiting works is in recruit.js
 
 // ---------- Offseason ----------
 const awardScore=(p,f=impact)=>f(p.cs)*(T(p.t)?1+T(p.t).w*.02:1);
@@ -360,7 +357,7 @@ function seasonEnd(){const u=W.u,t=myT();W.aw={};
   u.sec=cl(u.sec+over*6+(W.flags.title?35:res?8:0)+(t.w/n>.6?6:0)-(t.lv==='pro'?6:t.lv==='col'?4:0),0,100);const pts=1+(over>=1?1:0)+(W.flags.title?(t.lv==='hs'?1:2):0);u.pts+=pts;
   W.rev={r0,r1:u.rep,over,pts,res,ex,fired:u.sec<=8&&W.y-u.since>=1};
   // rest of the coaching world
-  for(const x of W.tm){if(x.i===u.t&&u.role==='HC')continue;const e=(x.pr-50)/100+.5,p=x.w/(x.w+x.l||1);x.hc.y++;x.hc.a++;x.pr=Math.round(cl(x.pr+(p-e)*4+nrm()*.8,18,98));if((p<e-.24&&x.hc.y>2&&R()<.6)||x.hc.a>69||(x.lv==='pro'&&p<.3&&R()<.5)){x.op='HC';W.news.unshift({y:W.y,w:21,x:`${x.n} part ways with head coach ${x.hc.n}.`,big:x.lv!=='hs'});x.hc=coach(x.pr*.7+15+nrm()*8);if(R()<.7)x.of=ri(0,x.lv==='pro'?4:OFFS.length-2)}
+  for(const x of W.tm){if(x.i===u.t&&u.role==='HC')continue;const e=(x.pr-50)/100+.5,p=x.w/(x.w+x.l||1);x.hc.y++;x.hc.a++;x.pr=Math.round(cl(x.pr+(p-e)*4+nrm()*.8,18,98));if((p<e-.24&&x.hc.y>2&&R()<.6)||x.hc.a>69||(x.lv==='pro'&&p<.3&&R()<.5)){x.op='HC';W.news.unshift({y:W.y,w:21,x:`${x.n} part ways with head coach ${x.hc.n}.`,big:x.lv!=='hs'});x.hc=coach(x.pr*.7+15+nrm()*8);x.nc=W.y;if(R()<.7)x.of=ri(0,x.lv==='pro'?4:OFFS.length-2)}
     else if(R()<.16)x.op=pick(['OC','DC'])}
   if(u.role==='HC')t.pr=Math.round(cl(t.pr+(W.flags.title?5:0)+(t.w/n-.5)*6,18,98));
   makeOffers()}
@@ -375,11 +372,13 @@ function makeOffers(){const u=W.u,cur=myT();const all=[];for(const t of W.tm){if
   W.offers=off;W.apps=all.filter(o=>o.v<0&&o.v>-14&&val(o)>mv-4).sort((a,b)=>b.v-a.v).slice(0,6)}
 function takeJob(o){const u=W.u,old=myT(),t=T(o.t);const fol=roster(old).filter(p=>p.b>68).sort((a,b)=>b.b-a.b);
   roster(old).forEach(p=>{log(p,`Coach ${last(u.n)} left for ${t.n}`);if(p.yr<4||p.lv==='pro')p.b=cl(p.b-(p.b>65?4:12),0,100)});
-  if(u.role==='HC'){old.hc=coach(old.pr*.7+15);old.of=ri(0,OFFS.length-2)}else old[u.role==='OC'?'oc':'dc_']=coach(old.pr*.6+15);
-  u.t=t.i;u.role=o.role;u.since=W.y+1;u.sec=70;delete t.op;closeProgram(old);news(`${u.n} is the new ${roleName(o.role)} at ${tn(t)}.`,{me:1,big:1});
+  if(u.role==='HC'){old.nc=W.y;old.hc=coach(old.pr*.7+15);old.of=ri(0,OFFS.length-2)}else old[u.role==='OC'?'oc':'dc_']=coach(old.pr*.6+15);
+  if(o.role==='HC')t.nc=W.y;u.t=t.i;u.role=o.role;u.since=W.y+1;u.sec=70;delete t.op;closeProgram(old);news(`${u.n} is the new ${roleName(o.role)} at ${tn(t)}.`,{me:1,big:1});
   for(const p of roster(t)){if(!p.c)meet(p);else{bond(p,8);mail(p,nm(p),`No way. You're coming here? ${memo(p)}Can't wait, Coach.`)}}
-  setupProgram(t);if(o.role==='HC'||o.role==='OC')t.fo=38;if(o.role==='HC'||o.role==='DC')t.fd=38;W.board={};
-  if(old.lv==='col'&&t.lv==='col'){for(const p of fol.filter(p=>p.yr<4).slice(0,3)){swapIn(p,t);log(p,`Transferred to ${t.n} to keep playing for Coach ${last(u.n)}`);mail(p,nm(p),`If you're going to ${t.n}, so am I. Already put my name in the portal.`)}}
+  setupProgram(t);if(o.role==='HC'||o.role==='OC')t.fo=38;if(o.role==='HC'||o.role==='DC')t.fd=38;
+  // recruits you know are worth a second call, and anyone who picked your old school may follow you
+  if(t.lv==='col'){for(const i in W.board){const b=W.board[i],p=P(i);b.i*=.75;b.of=0;b.n=0;b.h=0;delete b.vs;if(p?.cm===old.i)delete p.cm}for(const p of recPool())if(p?.c&&(p.b||0)>52)delete p.cm}else W.board={};W.sp=0;
+  if(old.lv==='col'&&t.lv==='col'){for(const p of fol.filter(back1).slice(0,5)){swapIn(p,t);log(p,`Transferred to ${t.n} to keep playing for Coach ${last(u.n)}`);mail(p,nm(p),`If you're going to ${t.n}, so am I. Already put my name in the portal.`)}}
   else for(const p of fol.slice(0,2))mail(p,nm(p),`Heard the news. ${memo(p)}Proud of you, Coach. ${p.lv==='hs'&&p.yr===3?'Save me a scholarship.':'Don\'t forget us.'}`);
   u.gp.feat=0;u.gp.star=0;W.offers=[];W.apps=[];W.moved=1}
 const last=n=>n.split(' ').slice(-1)[0], roleName=r=>({HC:'head coach',OC:'offensive coordinator',DC:'defensive coordinator'})[r];
@@ -388,7 +387,7 @@ function swapIn(p,t){const w=roster(t).filter(x=>x.pos===p.pos).sort((a,b)=>a.o-
 function retire(p,why){leave(p);p.t=-3;if(p.c||p.rings?.length>1||(p.aw||[]).length){p.life=why;const hf=(p.aw||[]).filter(a=>/Pro/.test(a[1])).length*2+(p.rings||[]).filter(r=>r[1]==='pro').length+p.s.filter(s=>s.lv==='pro').length*.25;if(p.lv==='pro'&&hf>=4.5){p.hof=1;W.hof.unshift(p.i);news(`${nm(p)} is headed to the hall of fame.`,{p:p.i,big:1});if(p.c){log(p,'Elected to the hall of fame');mail(p,nm(p),`They called. Hall of fame. ${memo(p)}I need somebody to introduce me on that stage, and it has to be you.`)}}}else delete W.pl[p.i]}
 // step 1: pros retire, contracts expire, draft class forms
 function openDraft(){W.ph='draft';for(const t of W.tm.filter(t=>t.lv==='pro'))for(const p of roster(t)){const a=age(p);if(a>=38||(a>=31&&p.o<79&&R()<.6)||(a>=34&&R()<.4)||(a>=26&&p.o<72)){if(p.c){log(p,`Retired after ${p.yr} pro seasons`);if(p.b>40)mail(p,nm(p),`Hanging it up, Coach. ${p.yr} years. ${memo(p)}Thank you for all of it.`)}retire(p,'retired from pro football')}else{p.ct=(p.ct||1)-1}}
-  const cls=[];for(const t of W.tm.filter(t=>t.lv==='col'))for(const p of roster(t))if(p.yr>=4||(p.yr===3&&p.o>=80&&R()<.75)){leave(p);p.t=-4;p.from=t.i;cls.push(p)}
+  const cls=[];for(const t of W.tm.filter(t=>t.lv==='col'))for(const p of roster(t))if(p.yr>=4&&!fifth(p)||(p.yr===3&&p.o>=80&&R()<.75)){leave(p);p.t=-4;p.from=t.i;cls.push(p)}
   W.dc=cls.sort((a,b)=>dval(b)-dval(a)).map(p=>p.i);const o=W.tm.filter(t=>t.lv==='pro').sort((a,b)=>a.w-b.w||a.elo-b.elo).map(t=>t.i);W.dr={n:0,o,rd:7,log:[]};W.moved=0}
 const dval=p=>p.o*.55+p.pot*.45+(p.pos==='QB'?3:p.pos==='K'?-14:0)+(hash(p.i,31)-.5)*4;
 const lack=(t,pos)=>ROST[t.lv][pos]-roster(t).filter(p=>p.pos===pos&&(t.lv!=='pro'||(p.ct??1)>0)).length;
@@ -396,30 +395,17 @@ function aiPick(t){const l=W.dc.slice(0,45).map(P);return l.sort((a,b)=>dval(b)+
 function draftPick(p){const d=W.dr,t=T(d.o[d.n%32]),rd=Math.floor(d.n/32)+1;W.dc=W.dc.filter(i=>i!==p.i);p.lv='pro';p.yr=0;p.ct=4;p.num=0;join(p,t);p.dr=[W.y+1,rd,d.n+1,t.i];d.log.push([d.n+1,t.i,p.i]);
   if(p.c){log(p,`Drafted by ${tn(t)}, round ${rd}, pick ${d.n+1} overall`);news(`${nm(p)} goes No. ${d.n+1} overall to ${tn(t)}.`,{p:p.i,big:1});W.calls=W.calls||[];W.calls.push([p.i,rd,d.n+1,t.i])}d.n++}
 function draftTo(stop){const d=W.dr;while(d.n<224){const t=T(d.o[d.n%32]);if(stop&&t.i===W.u.t)return t;draftPick(aiPick(t))}return null}
-// step 2: signing day
-function openSigning(){for(const i of W.dc){const p=P(i);if(p)p.udfa=1}W.ph='signing';
-  for(const p of recPool())if(p.lv==='hs')toCollegePos(p);const pool=recPool().sort((a,b)=>b.pot-a.pot),cols=W.tm.filter(t=>t.lv==='col'),nd={};for(const t of cols){nd[t.i]={};for(const pos of POS)nd[t.i][pos]=Math.max(0,ROST.col[pos]-roster(t).filter(p=>p.pos===pos).length)}
-  const me=myT(),got=[],lost=[];W.sg=[];const board=Object.keys(W.board).map(Number);
-  const sign=(p,t)=>{nd[t.i][p.pos]--;const f=T(p.t);p.from=f&&f.lv==='hs'?f.i:-1;leave(p);p.lv='col';p.yr=0;p.num=0;p.rec=0;join(p,t);p.sg=[W.y+1,t.i];if(p.c){log(p,`Signed with ${t.n}`);W.sg.push(p.i)}};
-  if(me.lv==='col')for(const i of board){const p=P(i);if(!p||p.lv!=='hs')continue;const c=chance(p);if(R()*100<c&&got.length<22){if(nd[me.i][p.pos]<=0){const x=roster(me).filter(q=>q.pos===p.pos).sort((a,b)=>a.pot-b.pot)[0];if(x&&x.pot<p.pot){dropCol(x);nd[me.i][p.pos]++}}sign(p,me);got.push(p.i)}else lost.push(p.i)}
-  for(const p of pool){if(p.lv!=='hs'||W.pl[p.i]===undefined)continue;let b=null,bv=-1e9;for(const t of cols){if(nd[t.i][p.pos]<=0)continue;const v=-Math.abs((58+(t.pr-34)*.62)-p.pot)*.0+t.pr*(.25+(p.pot-65)*.022)+(p.st&&ABBR[p.st]===t.st?8:0)+hash(p.i,t.i+20)*22+(p.c&&t.i===me.i?(p.b-35)*.5:0);if(v>bv){bv=v;b=t}}if(b&&(p.pot>58))sign(p,b);if(!cols.some(t=>POS.some(x=>nd[t.i][x]>0)))break}
-  W.sr={got,lost};
-  // everyone else graduates into real life
-  for(const t of W.tm.filter(t=>t.lv==='hs'))for(const p of roster(t))if(p.yr===4){if(p.c){const l=pick(LIVES);log(p,cap(l));retire(p,l)}else{leave(p);delete W.pl[p.i]}}
-  for(const i of W.recs)if(P(i)&&P(i).lv==='hs')delete W.pl[i];W.recs=[];
-  for(const t of cols)for(const pos of POS)while(roster(t).filter(p=>p.pos===pos).length<ROST.col[pos]){const p=mk('col',pos,1,61+(t.pr-60)*.12+nrm()*4,pick(Object.keys(STATES)));p.yr=0;p.by++;join(p,t)}}
+// step 2: signing day is in recruit.js
 const dropCol=p=>{leave(p);if(p.c){log(p,'Left the program and finished his degree');retire(p,'finished his degree')}else delete W.pl[p.i]};
 // step 3: portal / free agency
 function openMarket(){W.ph='market';W.mk=[];W.tries=myT().lv==='hs'?0:4;W.mres=[];
   // free agents
   const fa=[];for(const t of W.tm.filter(t=>t.lv==='pro'))for(const p of roster(t))if((p.ct||0)<=0){if(mine(p)&&R()<.35+p.b/160){p.ct=ri(1,3);continue}if(!mine(p)&&R()<.5){p.ct=ri(1,4);continue}leave(p);p.t=-4;fa.push(p)}
   for(const i of W.dc||[]){const p=P(i);if(p&&p.t===-4){p.lv='pro';p.yr=0;p.num=0;fa.push(p)}}W.dc=[];W.fa=fa.map(p=>p.i);
-  const prt=[];for(const t of W.tm.filter(t=>t.lv==='col'))for(const pos of POS){const d=depth(t,pos);d.forEach((p,i)=>{if(i>=Math.ceil(ROST.col[pos]*.55)&&p.yr>=1&&p.o>56&&R()<.09&&!(mine(p)&&p.b>58))prt.push(p)})}W.prt=prt.map(p=>p.i);
-  for(const p of prt)if(mine(p)){news(`${nm(p)} enters the transfer portal.`,{p:p.i,me:1})}
-  W.mk=myT().lv==='pro'?W.fa:myT().lv==='col'?W.prt.filter(i=>!mine(P(i))):[]}
+  openPortal();W.mk=myT().lv==='pro'?W.fa:[]}
 const mChance=p=>cl(Math.round(38+(myT().pr-55)*.5+(p.c?(p.b-35)*.9:0)+W.u.sk.recruit*3-(p.o-(myT().lv==='pro'?80:68))*1.6),4,96);
-function tryMarket(p){if(W.tries<=0)return;W.tries--;const ok=R()*100<mChance(p),t=myT();W.mres.push([p.i,ok]);if(ok){const w=roster(t).filter(x=>x.pos===p.pos).sort((a,b)=>a.o-b.o)[0];if(t.lv==='pro'){W.fa=W.fa.filter(i=>i!==p.i);if(w&&roster(t).filter(x=>x.pos===p.pos).length>=ROST.pro[p.pos]){leave(w);w.t=-4;W.fa.push(w.i)}p.ct=3;join(p,t)}else{W.prt=W.prt.filter(i=>i!==p.i);swapIn(p,t)}if(p.c!==W.y)log(p,`Joined Coach ${last(W.u.n)} at ${t.n}`);bond(p,8)}W.mk=W.mk.filter(i=>i!==p.i);return ok}
-function closeMarket(){const cols=W.tm.filter(t=>t.lv==='col');for(const i of W.prt){const p=P(i);if(!p||p.t<0)continue;const c=cols.filter(t=>t.i!==p.t&&t.i!==W.u.t&&depth(t,p.pos)[Math.ceil(ROST.col[p.pos]*.5)]?.o<p.o);if(c.length){const t=pick(c);if(p.c)log(p,`Transferred to ${t.n}`);swapIn(p,t)}}
+function tryMarket(p){if(W.tries<=0)return;W.tries--;const ok=R()*100<mChance(p),t=myT();W.mres.push([p.i,ok]);if(ok){const w=roster(t).filter(x=>x.pos===p.pos).sort((a,b)=>a.o-b.o)[0];{W.fa=W.fa.filter(i=>i!==p.i);if(w&&roster(t).filter(x=>x.pos===p.pos).length>=ROST.pro[p.pos]){leave(w);w.t=-4;W.fa.push(w.i)}p.ct=3;join(p,t)}if(p.c!==W.y)log(p,`Joined Coach ${last(W.u.n)} at ${t.n}`);bond(p,8)}W.mk=W.mk.filter(i=>i!==p.i);return ok}
+function closeMarket(){closePortal();
   const pros=W.tm.filter(t=>t.lv==='pro');for(const t of pros)for(const pos of POS){let l;while((l=roster(t).filter(p=>p.pos===pos)).length>ROST.pro[pos]){const c=l.sort((a,b)=>(a.o*.7+a.pot*.3)-(b.o*.7+b.pot*.3))[0];leave(c);c.t=-4;W.fa.push(c.i)}}
   const fa=W.fa.map(P).filter(p=>p&&p.t===-4).sort((a,b)=>b.o+b.pot*.4-(a.o+a.pot*.4));for(const pos of POS){const l=fa.filter(p=>p.pos===pos);for(let g=1;g;){g=0;for(const t of shuf([...pros]))if(roster(t).filter(p=>p.pos===pos).length<ROST.pro[pos]){let p=l.shift();if(!p){p=mk('pro',pos,1,75+nrm()*3);p.yr=0}p.ct=ri(1,3);if(p.c)log(p,(p.udfa?'Made the roster as an undrafted free agent with ':'Signed with ')+tn(t));if(p.udfa&&p.c&&p.b>40)mail(p,nm(p),`Didn't hear my name called, but ${tn(t)} just kept me. ${memo(p)}I made it, Coach.`);delete p.udfa;join(p,t);g=1}}
     for(const p of l){if(p.c){const x=p.yr?'retired from pro football':pick(['finished his degree and moved into business','is a graduate assistant, learning to coach','finished his degree and went home to teach','is working in the athletic department']);log(p,cap(x))
@@ -431,7 +417,7 @@ function openCamp(){W.ph='camp';W.y++;W.grow=[];const u=W.u;programs();
   for(const t of W.tm.filter(t=>t.lv==='hs'&&!prog(t)))for(const pos of POS)while(roster(t).filter(p=>p.pos===pos).length<ROST.hs[pos]){const p=mk('hs',pos,1,56.5+(t.pr-50)*.12+nrm()*11,W.state);p.town=t.n+', '+ABBR[W.state];if(R()<.06){const o=Object.values(W.pl).filter(q=>q.s?.length&&q.s[0].t===t.i&&q.i!==p.i);if(o.length){const b=pick(o);p.ln=b.ln;p.bro=b.i}}join(p,t)}
   for(const t of W.tm){delete t.op;if(t.dc)for(const k in t.dc)if(!t.dc[k].length)delete t.dc[k];if(t.i!==u.t||!runs('off'))t.fo=cl(t.fo+5,40,85);else t.fo=cl(t.fo-6,25,90);if(t.i!==u.t||!runs('def'))t.fd=cl(t.fd+5,40,85);else t.fd=cl(t.fd-6,25,90)}
   if(prog(myT()))campProgram(myT());
-  W.board={};makeNational();W.cand=u.role==='HC'?staffCands():null}
+  W.board={};W.rl=[];makeNational();sitOuts();W.cand=u.role==='HC'?staffCands():null}
 function staffCands(){const t=myT(),o=[];for(const r of ['OC','DC'])for(let k=0;k<2;k++)o.push({r,c:coach(t.pr*.6+18+nrm()*9),s:r==='OC'?ri(0,OFFS.length-2):ri(0,DEFS.length-1)});
   const a=Object.values(W.pl).filter(p=>p.c&&p.t===-3&&p.b>50&&age(p)>=22&&!p.stf).sort((x,y)=>y.a[4]+y.b*.5-(x.a[4]+x.b*.5)).slice(0,2);for(const p of a){const r=OFFP.includes(p.pos)?'OC':'DC';o.push({r,p:p.i,c:{n:nm(p),r:Math.round(cl(p.a[4]*.45+p.b*.35+(p.lv==='pro'?12:p.lv==='col'?5:0),25,92)),a:age(p),y:0,s:p.i},s:r==='OC'?ri(0,OFFS.length-2):ri(0,DEFS.length-1)})}return o}
 function hire(k){const x=W.cand[k],t=myT();t[x.r==='OC'?'oc':'dc_']=x.c;if(x.p){const p=P(x.p);p.stf=1;p.life='is on your coaching staff';log(p,`Joined Coach ${last(W.u.n)}'s staff at ${t.n}`)}W.cand.splice(k,1)}
