@@ -1,10 +1,17 @@
 # Player models
 
-A work in progress. Nothing here is part of the live game yet.
+These scripts make `src/bodies.js`, the four player bodies in the game.
+`src/players.js` puts them on the field.
 
-Run in order with a Python that has `bpy`, `scikit-image`, `scipy` and `pillow`:
-`t1.py` (sculpt), `cloth.py jersey`, `cloth.py pants` (cloth simulation),
-`bake.py 2048` (small model and wrinkle map), `export.py athlete`.
+Use a Python that has `bpy`, `scikit-image`, `scipy` and `pillow`. For each
+body (`lean`, `athlete`, `power`, `big`), set `BODY` to its name and run:
 
-`hd.js` is the in-game material. `body_athlete.js` is the finished model.
-`compare.js` draws it beside the current player; it needs the local test helper.
+1. `t1.py` (sculpt)
+2. `cloth.py jersey` and `cloth.py pants` (cloth simulation)
+3. `bake.py 1024` (small models and wrinkle map)
+4. `export.py` (writes `body_NAME.js`)
+
+Then join the four `body_*.js` files into `src/bodies.js`.
+
+`gear.py` rebuilds only the hair, neck and gear shapes. `team.js` and
+`compare.js` draw test pictures and need the local test helper.
